@@ -8,7 +8,7 @@ export const loader = async ({ request }) => {
 };
 
 export default function Index() {
-  const 【entity-shopify¦canonical_name=Shopify】 = useAppBridge();
+  const shopify = useAppBridge();
 
   const goToBundles = () => {
     shopify.navigation.navigate("/app/bundles");
@@ -18,8 +18,8 @@ export default function Index() {
     <s-page heading="Bundlekit">
       <s-section heading="Bienvenue sur Bundlekit">
         <s-paragraph>
-          Crée des packs &quot;Souvent achetés ensemble&quot; en quelques minutes.
-          Choisis 2 à 4 produits, définis une remise en %, et ton pack
+          Cree des packs &quot;Souvent achetes ensemble&quot; en quelques minutes.
+          Choisis 2 a 4 produits, definis une remise en %, et ton pack
           s&apos;affiche automatiquement sur tes pages produits.
         </s-paragraph>
         <s-stack direction="inline" gap="base">
@@ -29,10 +29,10 @@ export default function Index() {
         </s-stack>
       </s-section>
 
-      <s-section heading="Comment ça marche ?">
+      <s-section heading="Comment ca marche ?">
         <s-unordered-list>
           <s-list-item>
-            Va dans Packs et crée un pack avec 2 à 4 produits
+            Va dans Packs et cree un pack avec 2 a 4 produits
           </s-list-item>
           <s-list-item>
             Choisis ton pourcentage de remise
