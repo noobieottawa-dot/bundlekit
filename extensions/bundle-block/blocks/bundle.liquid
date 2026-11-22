@@ -1,6 +1,8 @@
 {%- assign cfg = product.metafields.bundlekit.config.value -%}
 {%- if cfg != blank and cfg.handles.size > 1 -%}
   {%- assign total = 0 -%}
+  {%- assign discounted_total = 0 -%}
+  {%- assign factor = 100 | minus: cfg.percentage -%}
   {%- assign variant_ids = '' -%}
   {%- assign all_available = true -%}
   <div class="bk" data-bk-root>
@@ -19,6 +21,8 @@
         {%- endif -%}
         {%- comment -%}{%- unless v.available -%}{%- assign all_available = false -%}{%- endunless -%}{%- endcomment -%}
         {%- assign total = total | plus: v.price -%}
+        {%- assign line_discounted = v.price | times: factor | divided_by: 100.0 | round -%}
+        {%- assign discounted_total = discounted_total | plus: line_discounted -%}
         {%- assign variant_ids = variant_ids | append: v.id | append: ',' -%}
         <li class="bk_item">
           {%- if p.featured_image -%}
@@ -29,8 +33,7 @@
         </li>
       {%- endfor -%}
     </ul>
-    {%- assign factor = 100 | minus: cfg.percentage -%}
-    {%- assign discounted = total | times: factor | divided_by: 100 -%}
+    {%- assign discounted = discounted_total -%}
     <p class="bk_total">
       <s>{{ total | money }}</s>
       <strong>{{ discounted | money }}</strong>
@@ -75,7 +78,7 @@ document.addEventListener('click', async function (event) {
       body: JSON.stringify({ items: items })
     });
     if (!res.ok) throw new Error('add failed');
-    var base = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
+    var base = (window.【entity-Shopify¦canonical_name=Shopify】 && window.【entity-Shopify¦canonical_name=Shopify】.routes && window.【entity-Shopify¦canonical_name=Shopify】.routes.root) || '/';
     window.location.href = base + 'cart';
   } catch (e) {
     errorEl.textContent = "Impossible d'ajouter le pack. Réessayez.";
