@@ -1,6 +1,6 @@
-import { useAppBridge } from "@【entity-shopify¦canonical_name=Shopify】/app-bridge-react";
-import { boundary } from "@【entity-shopify¦canonical_name=Shopify】/【entity-shopify¦canonical_name=Shopify】-app-react-router/server";
-import { authenticate } from "../【entity-shopify¦canonical_name=Shopify】.server";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import { boundary }from"@shopify/shopify-app-react-router/server";
+import { authenticate }from"../shopify.server";
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
