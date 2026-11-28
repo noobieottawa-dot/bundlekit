@@ -29,91 +29,81 @@ export const action = async ({ request }) => {
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
 
-  try {
-    // 1. Remise automatique
-    const discountRes = await admin.graphql(
-      `#graphql
-      mutation CreateBundleDiscount($d: DiscountAutomaticAppInput!) {
-        discountAutomaticAppCreate(automaticAppDiscount: $d) {
-          automaticAppDiscount { discountId }
-          userErrors { field message }
-        }
-      }`,
-      {
-        variables: {
-          d: {
-            title,
-            functionHandle: "bundle-discount",
-            startsAt: new Date().toISOString(),
-            discountClasses: ["PRODUCT"],
-            combinesWith: {
-              orderDiscounts: true,
-              productDiscounts: false,
-              shippingDiscounts: true,
-            },
-            metafields: [
-              {
-                namespace: "$app:bundle",
-                key: "config",
-                type: "json",
-                value: JSON.stringify({ productIds, percentage }),
-              },
-            ],
+  // 1. Remise automatique
+  const discountRes = await admin.graphql(
+    `#graphql
+    mutation CreateBundleDiscount($d: DiscountAutomaticAppInput!) {
+      discountAutomaticAppCreate(automaticAppDiscount: $d) {
+        automaticAppDiscount { discountId }
+        userErrors { field message }
+      }
+    }`,
+    {
+      variables: {
+        d: {
+          title,
+          functionHandle: "bundle-discount",
+          startsAt: new Date().toISOString(),
+          discountClasses: ["PRODUCT"],
+          combinesWith: {
+            orderDiscounts: true,
+            productDiscounts: false,
+            shippingDiscounts: true,
           },
+          metafields: [
+            {
+              namespace: "$app:bundle",
+              key: "config",
+              type: "json",
+              value: JSON.stringify({ productIds, percentage }),
+            },
+          ],
         },
       },
-    );
-    const discountJson = await discountRes.json();
-    const discountErrors =
-      discountJson.data?.discountAutomaticAppCreate?.userErrors ?? [];
-    if (discountErrors.length || discountJson.errors) {
-      return {
-        error:
-          discountErrors.map((e) => e.message).join(" ") ||
-          "Impossible de créer la remise.",
-      };
-    }
-
-    // 2. Metafield lue par le bloc de thème
-    const metaRes = await admin.graphql(
-      `#graphql
-      mutation SetBundleConfig($m: [MetafieldsSetInput!]!) {
-        metafieldsSet(metafields: $m) {
-          userErrors { field message }
-        }
-      }`,
-      {
-        variables: {
-          m: productIds.map((ownerId) => ({
-            ownerId,
-            namespace: "bundlekit",
-            key: "config",
-            type: "json",
-            value: JSON.stringify({ percentage, handles }),
-          })),
-        },
-      },
-    );
-    const metaJson = await metaRes.json();
-    const metaErrors = metaJson.data?.metafieldsSet?.userErrors ?? [];
-    if (metaJson.errors || metaErrors.length) {
-      return {
-        error:
-          metaErrors.map((e) => e.message).join(" ") ||
-          "Impossible d'enregistrer les données du pack.",
-      };
-    }
-
-    return { success: true };
-
-  } catch (e) {
-    if (e instanceof Response) {
-      console.error("API Error", e.status, await e.clone().text());
-    } else {
-      console.error(e);
-    }
-    return { error: "Une erreur est survenue. Vérifiez les logs Render." };
+    },
+  );
+  const discountJson = await discountRes.json();
+  const discountErrors =
+    discountJson.data?.discountAutomaticAppCreate?.userErrors ?? [];
+  if (discountErrors.length || discountJson.errors) {
+    return {
+      error:
+        discountErrors.map((e) => e.message).join(" ") ||
+        "Impossible de créer la remise.",
+    };
   }
+
+  // 2. Metafield lue par le bloc de thème
+  const metaRes = await admin.graphql(
+    `#graphql
+    mutation SetBundleConfig($m: [MetafieldsSetInput!]!) {
+      metafieldsSet(metafields: $m) {
+        userErrors { field message }
+      }
+    }`,
+    {
+      variables: {
+        m: productIds.map((ownerId) => ({
+          ownerId,
+          namespace: "bundlekit",
+          key: "config",
+          type: "json",
+          value: JSON.stringify({ percentage, handles }),
+        })),
+      },
+    },
+  );
+  const metaJson = await metaRes.json();
+  const metaErrors = metaJson.data?.metafieldsSet?.userErrors ?? [];
+  if (metaJson.errors || metaErrors.length) {
+    return {
+      error:
+        metaErrors.map((e) => e.message).join(" ") ||
+        "Impossible d'enregistrer les données du pack.",
+    };
+  }
+
+  return { success: true };
 };
 
 export default function Bundles() {
