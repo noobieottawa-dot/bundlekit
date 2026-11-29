@@ -40,7 +40,7 @@
       <span class="bk_badge">-{{ cfg.percentage }}%</span>
     </p>
     <button type="button" class="bk_btn" data-bk-add data-variants="{{ variant_ids }}" {% unless all_available %}disabled{% endunless %}>
-      {% if all_available %}{{ block.settings.button_label }}{% else %}Indisponible{% endif %}
+      {% if all_available %}{{ block.settings.button_label }}{% else %}Unavailable{% endif %}
     </button>
     <p class="bk_error" data-bk-error hidden></p>
   </div>
@@ -78,10 +78,10 @@ document.addEventListener('click', async function (event) {
       body: JSON.stringify({ items: items })
     });
     if (!res.ok) throw new Error('add failed');
-    var base = (window.【entity-Shopify¦canonical_name=Shopify】 && window.【entity-Shopify¦canonical_name=Shopify】.routes && window.【entity-Shopify¦canonical_name=Shopify】.routes.root) || '/';
+    var base = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
     window.location.href = base + 'cart';
   } catch (e) {
-    errorEl.textContent = "Impossible d'ajouter le pack. Réessayez.";
+    errorEl.textContent = "Unable to add the bundle. Please try again.";
     errorEl.hidden = false;
     btn.disabled = false;
   }
@@ -94,8 +94,8 @@ document.addEventListener('click', async function (event) {
   "target": "section",
   "templates": ["product"],
   "settings": [
-    { "type": "text", "id": "heading", "label": "Titre", "default": "Souvent achetés ensemble" },
-    { "type": "text", "id": "button_label", "label": "Texte du bouton", "default": "Ajouter le pack au panier" }
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Frequently bought together" },
+    { "type": "text", "id": "button_label", "label": "Button text", "default": "Add bundle to cart" }
   ]
 }
 {% endschema %}
