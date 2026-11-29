@@ -8,31 +8,7 @@ export const loader = async ({ request }) => {
 };
 
 export const action = async ({ request }) => {
-  const { admin, session } = await authenticate.admin(request);
-
-  // DEBUG temporaire : test direct du jeton
-  console.log("DEBUG session", {
-    shop: session.shop,
-    expires: session.expires,
-    hasRefreshToken: !!session.refreshToken,
-  });
-  try {
-    const test = await fetch(
-      `https://${session.shop}/admin/api/2026-01/graphql.json`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Shopify-Access-Token": session.accessToken,
-        },
-        body: JSON.stringify({ query: "{ shop { name } }" }),
-      },
-    );
-    console.log("DEBUG status", test.status, await test.text());
-  } catch (e) {
-    console.log("DEBUG fetch error", String(e));
-  }
-
+  const { admin } = await authenticate.admin(request);
   const form = await request.formData();
 
   const title = String(form.get("title") || "").trim();
@@ -55,7 +31,6 @@ export const action = async ({ request }) => {
 
   try {
     // 1. Remise automatique
-    console.log("STEP 1 : creation de la remise");
     const discountRes = await admin.graphql(
       `#graphql
       mutation CreateBundleDiscount($d: DiscountAutomaticAppInput!) {
@@ -92,7 +67,6 @@ export const action = async ({ request }) => {
     const discountErrors =
       discountJson.data?.discountAutomaticAppCreate?.userErrors ?? [];
     if (discountErrors.length || discountJson.errors) {
-      console.log("STEP 1 erreurs", JSON.stringify(discountJson));
       return {
         error:
           discountErrors.map((e) => e.message).join(" ") ||
@@ -101,7 +75,6 @@ export const action = async ({ request }) => {
     }
 
     // 2. Metafield lue par le bloc de thème
-    console.log("STEP 2 : metafields");
     const metaRes = await admin.graphql(
       `#graphql
       mutation SetBundleConfig($m: [MetafieldsSetInput!]!) {
@@ -124,7 +97,6 @@ export const action = async ({ request }) => {
     const metaJson = await metaRes.json();
     const metaErrors = metaJson.data?.metafieldsSet?.userErrors ?? [];
     if (metaJson.errors || metaErrors.length) {
-      console.log("STEP 2 erreurs", JSON.stringify(metaJson));
       return {
         error:
           metaErrors.map((e) => e.message).join(" ") ||
@@ -139,7 +111,7 @@ export const action = async ({ request }) => {
     } else {
       console.error("Erreur", e);
     }
-    return { error: "Une erreur est survenue. Vérifiez les logs Render." };
+    return { error: "Une erreur est survenue. Réessayez." };
   }
 };
 
