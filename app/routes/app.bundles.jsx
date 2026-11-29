@@ -20,17 +20,17 @@ export const action = async ({ request }) => {
     products = [];
   }
 
-  if (!title) return { error: "Donnez un nom au pack." };
+  if (!title) return { error: "Give your bundle a name." };
   if (!Number.isFinite(percentage) || percentage <= 0 || percentage > 90)
-    return { error: "La remise doit être entre 1 et 90 %." };
+    return { error: "The discount must be between 1 and 90%." };
   if (products.length < 2 || products.length > 4)
-    return { error: "Choisissez entre 2 et 4 produits." };
+    return { error: "Choose between 2 and 4 products." };
 
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
 
   try {
-    // 1. Remise automatique
+    // 1. Automatic discount
     const discountRes = await admin.graphql(
       `#graphql
       mutation CreateBundleDiscount($d: DiscountAutomaticAppInput!) {
@@ -70,11 +70,11 @@ export const action = async ({ request }) => {
       return {
         error:
           discountErrors.map((e) => e.message).join(" ") ||
-          "Impossible de créer la remise.",
+          "Unable to create the discount.",
       };
     }
 
-    // 2. Metafield lue par le bloc de thème
+    // 2. Metafield read by the theme block
     const metaRes = await admin.graphql(
       `#graphql
       mutation SetBundleConfig($m: [MetafieldsSetInput!]!) {
@@ -100,7 +100,7 @@ export const action = async ({ request }) => {
       return {
         error:
           metaErrors.map((e) => e.message).join(" ") ||
-          "Impossible d'enregistrer les données du pack.",
+          "Unable to save the bundle data.",
       };
     }
 
@@ -109,9 +109,9 @@ export const action = async ({ request }) => {
     if (e instanceof Response) {
       console.error("API Error", e.status, await e.clone().text());
     } else {
-      console.error("Erreur", e);
+      console.error("Error", e);
     }
-    return { error: "Une erreur est survenue. Réessayez." };
+    return { error: "Something went wrong. Please try again." };
   }
 };
 
@@ -135,18 +135,18 @@ export default function Bundles() {
 
   return (
     <div style={{ maxWidth: 520, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
-      <h1>Créer un pack</h1>
+      <h1>Create a bundle</h1>
       <fetcher.Form method="post">
         <label>
-          Nom du pack
+          Bundle name
           <input name="title" required style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
         </label>
         <label>
-          Remise (%)
+          Discount (%)
           <input name="percentage" type="number" min="1" max="90" defaultValue="10" required style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
         </label>
         <button type="button" onClick={pickProducts}>
-          Choisir les produits (2 à 4)
+          Choose products (2 to 4)
         </button>
         <ul>
           {products.map((p) => (
@@ -155,13 +155,13 @@ export default function Bundles() {
         </ul>
         <input type="hidden" name="products" value={JSON.stringify(products)} />
         <button type="submit" disabled={busy || products.length < 2}>
-          {busy ? "Création..." : "Créer le pack"}
+          {busy ? "Creating..." : "Create bundle"}
         </button>
       </fetcher.Form>
       {fetcher.data?.error && <p style={{ color: "#b42318" }}>{fetcher.data.error}</p>}
       {fetcher.data?.success && (
         <p style={{ color: "#1a7f37" }}>
-          Pack créé. Ajoutez le bloc « Bundle » dans l'éditeur de thème (page produit).
+          Bundle created. Add the “Bundle” block in the theme editor (product page).
         </p>
       )}
     </div>
