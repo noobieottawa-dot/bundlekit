@@ -1,6 +1,6 @@
-import { useAppBridge } from "@shopify/app-bridge-react";
-import { boundary }from"@shopify/shopify-app-react-router/server";
-import { authenticate }from"../shopify.server";
+import { Page, Layout, Card, Button, Text, BlockStack, List, Banner } from "@【entity-shopify¦canonical_name=Shopify】/polaris";
+import { useNavigate } from "@remix-run/react";
+import { authenticate } from "../【entity-shopify¦canonical_name=Shopify】.server";
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
@@ -8,57 +8,49 @@ export const loader = async ({ request }) => {
 };
 
 export default function Index() {
-  const shopify = useAppBridge();
-
-  const goToBundles = () => {
-    shopify.navigation.navigate("/app/bundles");
-  };
+  const navigate = useNavigate();
 
   return (
-    <s-page heading="Bundlekit">
-      <s-section heading="Bienvenue sur Bundlekit">
-        <s-paragraph>
-          Cree des packs &quot;Souvent achetes ensemble&quot; en quelques minutes.
-          Choisis 2 a 4 produits, definis une remise en %, et ton pack
-          s&apos;affiche automatiquement sur tes pages produits.
-        </s-paragraph>
-        <s-stack direction="inline" gap="base">
-          <s-button onClick={goToBundles}>
-            Voir mes packs
-          </s-button>
-        </s-stack>
-      </s-section>
+    <Page title="Welcome to Bundlekit">
+      <Layout>
+        <Layout.Section>
+          <Card>
+            <BlockStack gap="400">
+              <Text as="h2" variant="headingMd">
+                Create "Frequently bought together" bundles
+              </Text>
+              <Text as="p" variant="bodyMd">
+                Help your customers discover products that go well together and increase your average order value.
+              </Text>
+              <Button variant="primary" onClick={() => navigate("/app/bundles/new")}>
+                Create a bundle
+              </Button>
+              <Button onClick={() => navigate("/app/bundles")}>
+                View bundles
+              </Button>
+            </BlockStack>
+          </Card>
+        </Layout.Section>
 
-      <s-section heading="Comment ca marche ?">
-        <s-unordered-list>
-          <s-list-item>
-            Va dans Packs et cree un pack avec 2 a 4 produits
-          </s-list-item>
-          <s-list-item>
-            Choisis ton pourcentage de remise
-          </s-list-item>
-          <s-list-item>
-            Le pack s&apos;affiche sur ta boutique et la remise s&apos;applique dans le panier
-          </s-list-item>
-        </s-unordered-list>
-      </s-section>
+        <Layout.Section>
+          <Card title="How it works">
+            <List type="number">
+              <List.Item>Create a bundle with 2 to 4 products</List.Item>
+              <List.Item>Choose your discount. You decide: 10%, 20%, 30% or more</List.Item>
+              <List.Item>Your bundle shows automatically on your product page</List.Item>
+              <List.Item>Your customer adds the whole bundle to cart in one click</List.Item>
+            </List>
+          </Card>
+        </Layout.Section>
 
-      <s-section slot="aside" heading="Bundlekit">
-        <s-paragraph>
-          <s-text>Application : </s-text>
-          <s-text>Packs produits avec remise automatique</s-text>
-        </s-paragraph>
-        <s-paragraph>
-          <s-text>Support : </s-text>
-          <s-link href="mailto:bundlekit@gmail.com">
-            bundlekit@gmail.com
-          </s-link>
-        </s-paragraph>
-      </s-section>
-    </s-page>
+        <Layout.Section>
+          <Banner title="Tip" tone="info">
+            <p>
+              Start with your best-selling product and add 2 complementary products. It takes less than 2 minutes.
+            </p>
+          </Banner>
+        </Layout.Section>
+      </Layout>
+    </Page>
   );
 }
-
-export const headers = (headersArgs) => {
-  return boundary.headers(headersArgs);
-};
