@@ -1,6 +1,6 @@
-import { Page, Layout, Card, Button, Text, BlockStack, List, Banner } from "@【entity-shopify¦canonical_name=Shopify】/polaris";
+import { Page, Layout, Card, Button, Text, BlockStack, List, Banner } from "@shopify/polaris";
 import { useNavigate } from "@remix-run/react";
-import { authenticate } from "../【entity-shopify¦canonical_name=Shopify】.server";
+import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
