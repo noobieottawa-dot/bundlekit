@@ -1,4 +1,5 @@
-import { useNavigate } from "react-router";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }) => {
@@ -7,25 +8,57 @@ export const loader = async ({ request }) => {
 };
 
 export default function Index() {
-  const navigate = useNavigate();
+  const bridge = useAppBridge();
+
+  const goToBundles = () => {
+    bridge.navigation.navigate("/app/bundles");
+  };
+
   return (
-    <div style={{ padding: "20px", maxWidth: "700px" }}>
-      <h1>Welcome to Bundlekit</h1>
-      <p>Create "Frequently bought together" bundles to increase your average order value.</p>
-      <button onClick={() => navigate("/app/bundles/new")} style={{ padding: "12px 20px", background: "#111", color: "#fff", border: "0", borderRadius: "6px", cursor: "pointer", marginRight: "10px" }}>
-        Create a bundle
-      </button>
-      <button onClick={() => navigate("/app/bundles")} style={{ padding: "12px 20px", cursor: "pointer" }}>
-        View bundles
-      </button>
-      <h2 style={{ marginTop: "30px" }}>How it works</h2>
-      <ol>
-        <li>Create a bundle with 2 to 4 products</li>
-        <li>Choose your discount. You decide: 10%, 20%, 30% or more</li>
-        <li>Your bundle shows automatically on your product page</li>
-        <li>Your customer adds the whole bundle to cart in one click</li>
-      </ol>
-      <p><b>Tip:</b> Start with your best-selling product and add 2 complementary products. It takes less than 2 minutes.</p>
-    </div>
+    <s-page heading="Bundlekit">
+      <s-section heading="Welcome to Bundlekit">
+        <s-paragraph>
+          Create bundles &quot;Frequently bought together&quot; in a few minutes.
+          Choose 2 to 4 products, set a discount %, and your bundle
+          shows automatically on your product pages.
+        </s-paragraph>
+        <s-stack direction="inline" gap="base">
+          <s-button onClick={goToBundles}>
+            View my bundles
+          </s-button>
+        </s-stack>
+      </s-section>
+
+      <s-section heading="How does it work ?">
+        <s-unordered-list>
+          <s-list-item>
+            Go to packs and create a bundle with 2 to 4 products
+          </s-list-item>
+          <s-list-item>
+            Choose your discount percentage
+          </s-list-item>
+          <s-list-item>
+            The bundle shows on your store and the discount applies in the cart
+          </s-list-item>
+        </s-unordered-list>
+      </s-section>
+
+      <s-section slot="aside" heading="Bundlekit">
+        <s-paragraph>
+          <s-text>App : </s-text>
+          <s-text>Product bundles with automatic discount</s-text>
+        </s-paragraph>
+        <s-paragraph>
+          <s-text>Support : </s-text>
+          <s-link href="mailto:bundlekit@gmail.com">
+            bundlekit@gmail.com
+          </s-link>
+        </s-paragraph>
+      </s-section>
+    </s-page>
   );
 }
+
+export const headers = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};
