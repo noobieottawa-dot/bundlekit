@@ -53,6 +53,7 @@ export const loader = async ({ request }) => {
     for (const node of nodes) {
       const discount = node.discount;
       if (!discount) continue;
+      if (!node.id.includes("DiscountAutomaticNode")) continue;
       const metafields = node.metafields?.nodes || [];
       const configMetafield = metafields.find(
         (m) =>
