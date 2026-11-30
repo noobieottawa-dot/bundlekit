@@ -4,7 +4,6 @@ import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
-
   try {
     const res = await admin.graphql(
       `#graphql
@@ -28,16 +27,13 @@ export const loader = async ({ request }) => {
       return { bundles: [] };
     }
     const nodes = json.data?.discountNodes?.nodes || [];
-
     const bundles = [];
     for (const n of nodes) {
       const d = n.discount;
       if (!d) continue;
-      // On n'affiche que les remises créées par Bundlekit (elles ont un titre, pas les remises Shopify de base)
-      // Pour l'instant on affiche tout ce qui est AutomaticApp, c'est nos packs
       bundles.push({
         id: n.id,
-        discountId: d.discountId,
+        discountId: n.id,
         title: d.title,
         percentage: 0,
         productIds: [],
@@ -60,9 +56,8 @@ export const action = async ({ request }) => {
     const productIdsJson = String(form.get("productIds") || "[]");
     let productIds = [];
     try { productIds = JSON.parse(productIdsJson); } catch { productIds = []; }
-
     try {
-      await admin.graphql(
+      const delRes = await admin.graphql(
         `#graphql
         mutation DeleteBundleDiscount($id: ID!) {
           discountAutomaticAppDelete(id: $id) {
@@ -72,6 +67,11 @@ export const action = async ({ request }) => {
         }`,
         { variables: { id: discountId } }
       );
+      const delJson = await delRes.json();
+      const delErrors = delJson.data?.discountAutomaticAppDelete?.userErrors || [];
+      if (delErrors.length) {
+        return { error: delErrors.map((e) => e.message).join(" ") || "Unable to delete this bundle." };
+      }
       if (productIds.length) {
         await admin.graphql(
           `#graphql
