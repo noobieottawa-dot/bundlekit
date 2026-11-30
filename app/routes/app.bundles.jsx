@@ -1,24 +1,110 @@
 import { useState } from "react";
-import { useFetcher } from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }) => {
-  await authenticate.admin(request);
-  return null;
+  const { admin } = await authenticate.admin(request);
+
+  // List all automatic app discounts = all bundles
+  const res = await admin.graphql(
+    `#graphql
+    query ListBundles {
+      discountNodes(first: 50, query: "type:automatic_app") {
+        nodes {
+          id
+          discount {
+            ... on DiscountAutomaticApp {
+              title
+              discountId
+              metafield(namespace: "$app:bundle", key: "config") {
+                value
+              }
+            }
+          }
+        }
+      }
+    }`
+  );
+  const json = await res.json();
+  const nodes = json.data?.discountNodes?.nodes || [];
+
+  const bundles = [];
+  for (const n of nodes) {
+    const d = n.discount;
+    if (!d) continue;
+    let config = null;
+    try { config = JSON.parse(d.metafield?.value || "null"); } catch { config = null; }
+    if (!config) continue;
+    bundles.push({
+      id: n.id,
+      discountId: d.discountId,
+      title: d.title,
+      percentage: config.percentage,
+      productIds: config.productIds || [],
+    });
+  }
+
+  return { bundles };
 };
 
 export const action = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
   const form = await request.formData();
+  const intent = String(form.get("intent") || "create");
 
+  // DELETE : delete discount + clear product metafields
+  if (intent === "delete") {
+    const discountId = String(form.get("discountId") || "");
+    const productIdsJson = String(form.get("productIds") || "[]");
+    let productIds = [];
+    try { productIds = JSON.parse(productIdsJson); } catch { productIds = []; }
+
+    try {
+      // 1. Delete the discount
+      await admin.graphql(
+        `#graphql
+        mutation DeleteBundleDiscount($id: ID!) {
+          discountAutomaticAppDelete(id: $id) {
+            deletedAutomaticAppDiscountId
+            userErrors { field message }
+          }
+        }`,
+        { variables: { id: discountId } }
+      );
+      // 2. Clear metafields on products so block disappears
+      if (productIds.length) {
+        await admin.graphql(
+          `#graphql
+          mutation ClearBundleMeta($m: [MetafieldsSetInput!]!) {
+            metafieldsSet(metafields: $m) {
+              userErrors { field message }
+            }
+          }`,
+          {
+            variables: {
+              m: productIds.map((ownerId) => ({
+                ownerId,
+                namespace: "bundlekit",
+                key: "config",
+                type: "json",
+                value: JSON.stringify({ percentage: 0, handles: [] }),
+              })),
+            },
+          }
+        );
+      }
+      return { success: true, deleted: true };
+    } catch (e) {
+      console.error("Delete error", e);
+      return { error: "Unable to delete this bundle." };
+    }
+  }
+
+  // CREATE (same as before, + edit = delete old then create new)
   const title = String(form.get("title") || "").trim();
   const percentage = Number(form.get("percentage"));
   let products = [];
-  try {
-    products = JSON.parse(String(form.get("products") || "[]"));
-  } catch {
-    products = [];
-  }
+  try { products = JSON.parse(String(form.get("products") || "[]")); } catch { products = []; }
 
   if (!title) return { error: "Give your bundle a name." };
   if (!Number.isFinite(percentage) || percentage <= 0 || percentage > 90)
@@ -29,8 +115,23 @@ export const action = async ({ request }) => {
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
 
+  // If editing, delete old discount first
+  const editDiscountId = String(form.get("editDiscountId") || "");
+  if (editDiscountId) {
+    try {
+      await admin.graphql(
+        `#graphql
+        mutation DeleteOldForEdit($id: ID!) {
+          discountAutomaticAppDelete(id: $id) {
+            userErrors { field message }
+          }
+        }`,
+        { variables: { id: editDiscountId } }
+      );
+    } catch {}
+  }
+
   try {
-    // 1. Automatic discount
     const discountRes = await admin.graphql(
       `#graphql
       mutation CreateBundleDiscount($d: DiscountAutomaticAppInput!) {
@@ -46,35 +147,20 @@ export const action = async ({ request }) => {
             functionHandle: "bundle-discount",
             startsAt: new Date().toISOString(),
             discountClasses: ["PRODUCT"],
-            combinesWith: {
-              orderDiscounts: true,
-              productDiscounts: false,
-              shippingDiscounts: true,
-            },
+            combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
             metafields: [
-              {
-                namespace: "$app:bundle",
-                key: "config",
-                type: "json",
-                value: JSON.stringify({ productIds, percentage }),
-              },
+              { namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify({ productIds, percentage }) },
             ],
           },
         },
       },
     );
     const discountJson = await discountRes.json();
-    const discountErrors =
-      discountJson.data?.discountAutomaticAppCreate?.userErrors ?? [];
+    const discountErrors = discountJson.data?.discountAutomaticAppCreate?.userErrors ?? [];
     if (discountErrors.length || discountJson.errors) {
-      return {
-        error:
-          discountErrors.map((e) => e.message).join(" ") ||
-          "Unable to create the discount.",
-      };
+      return { error: discountErrors.map((e) => e.message).join(" ") || "Unable to create the discount." };
     }
 
-    // 2. Metafield read by the theme block
     const metaRes = await admin.graphql(
       `#graphql
       mutation SetBundleConfig($m: [MetafieldsSetInput!]!) {
@@ -85,10 +171,7 @@ export const action = async ({ request }) => {
       {
         variables: {
           m: productIds.map((ownerId) => ({
-            ownerId,
-            namespace: "bundlekit",
-            key: "config",
-            type: "json",
+            ownerId, namespace: "bundlekit", key: "config", type: "json",
             value: JSON.stringify({ percentage, handles }),
           })),
         },
@@ -97,53 +180,83 @@ export const action = async ({ request }) => {
     const metaJson = await metaRes.json();
     const metaErrors = metaJson.data?.metafieldsSet?.userErrors ?? [];
     if (metaJson.errors || metaErrors.length) {
-      return {
-        error:
-          metaErrors.map((e) => e.message).join(" ") ||
-          "Unable to save the bundle data.",
-      };
+      return { error: metaErrors.map((e) => e.message).join(" ") || "Unable to save the bundle data." };
     }
 
     return { success: true };
   } catch (e) {
-    if (e instanceof Response) {
-      console.error("API Error", e.status, await e.clone().text());
-    } else {
-      console.error("Error", e);
-    }
+    console.error("Error", e);
     return { error: "Something went wrong. Please try again." };
   }
 };
 
 export default function Bundles() {
+  const { bundles } = useLoaderData();
   const fetcher = useFetcher();
   const [products, setProducts] = useState([]);
+  const [editTitle, setEditTitle] = useState("");
+  const [editPercentage, setEditPercentage] = useState(10);
+  const [editDiscountId, setEditDiscountId] = useState("");
   const busy = fetcher.state !== "idle";
 
   async function pickProducts() {
-    const selected = await shopify.resourcePicker({
+    const selected = await window.shopify.resourcePicker({
       type: "product",
       multiple: 4,
       action: "select",
     });
     if (selected) {
-      setProducts(
-        selected.map((p) => ({ id: p.id, title: p.title, handle: p.handle })),
-      );
+      setProducts(selected.map((p) => ({ id: p.id, title: p.title, handle: p.handle })));
     }
   }
 
+  function startEdit(b) {
+    setEditTitle(b.title);
+    setEditPercentage(b.percentage);
+    setEditDiscountId(b.discountId);
+    setProducts([]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEdit() {
+    setEditTitle("");
+    setEditPercentage(10);
+    setEditDiscountId("");
+    setProducts([]);
+  }
+
   return (
-    <div style={{ maxWidth: 520, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
-      <h1>Create a bundle</h1>
+    <div style={{ maxWidth: 640, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
+      <h1>My bundles</h1>
+      {bundles.length === 0 && <p>No bundle yet. Create your first one below.</p>}
+      {bundles.map((b) => (
+        <div key={b.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+          <strong>{b.title}</strong> — {b.percentage}% off — {b.productIds.length} products
+          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <button type="button" onClick={() => startEdit(b)}>Edit</button>
+            <fetcher.Form method="post">
+              <input type="hidden" name="intent" value="delete" />
+              <input type="hidden" name="discountId" value={b.discountId} />
+              <input type="hidden" name="productIds" value={JSON.stringify(b.productIds)} />
+              <button type="submit" onClick={(e) => { if (!confirm("Delete this bundle?")) e.preventDefault(); }}>
+                Delete
+              </button>
+            </fetcher.Form>
+          </div>
+        </div>
+      ))}
+
+      <h1 style={{ marginTop: 32 }}>{editDiscountId ? "Edit bundle" : "Create a bundle"}</h1>
       <fetcher.Form method="post">
+        <input type="hidden" name="intent" value="create" />
+        <input type="hidden" name="editDiscountId" value={editDiscountId} />
         <label>
           Bundle name
-          <input name="title" required style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
+          <input name="title" required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
         </label>
         <label>
           Discount (%)
-          <input name="percentage" type="number" min="1" max="90" defaultValue="10" required style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
+          <input name="percentage" type="number" min="1" max="90" required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
         </label>
         <button type="button" onClick={pickProducts}>
           Choose products (2 to 4)
@@ -153,17 +266,15 @@ export default function Bundles() {
             <li key={p.id}>{p.title}</li>
           ))}
         </ul>
+        {editDiscountId && <p style={{ fontSize: 13, color: "#666" }}>You are editing. Re-choose your 2 to 4 products, then Save.</p>}
         <input type="hidden" name="products" value={JSON.stringify(products)} />
         <button type="submit" disabled={busy || products.length < 2}>
-          {busy ? "Creating..." : "Create bundle"}
+          {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
         </button>
+        {editDiscountId && <button type="button" onClick={cancelEdit} style={{ marginLeft: 8 }}>Cancel edit</button>}
       </fetcher.Form>
       {fetcher.data?.error && <p style={{ color: "#b42318" }}>{fetcher.data.error}</p>}
-      {fetcher.data?.success && (
-        <p style={{ color: "#1a7f37" }}>
-          Bundle created. Add the “Bundle” block in the theme editor (product page).
-        </p>
-      )}
+      {fetcher.data?.success && <p style={{ color: "#1a7f37" }}>Done. Add the “Bundle” block in the theme editor (product page).</p>}
     </div>
   );
 }
