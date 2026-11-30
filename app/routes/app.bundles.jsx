@@ -16,7 +16,7 @@ export const loader = async ({ request }) => {
               ... on DiscountAutomaticApp {
                 title
                 discountId
-                metafields(first: 10) {
+                metafields(first: 20) {
                   nodes {
                     namespace
                     key
@@ -36,17 +36,16 @@ export const loader = async ({ request }) => {
     for (const n of nodes) {
       const d = n.discount;
       if (!d) continue;
-      const meta = (d.metafields?.nodes || []).find((m) => m.namespace === "$app:bundle" && m.key === "config");
-      if (!meta) continue;
+      const allMeta = d.metafields?.nodes || [];
+      const meta = allMeta.find((m) => (m.namespace === "$app:bundle" || m.namespace === "app:bundle") && m.key === "config");
       let config = null;
-      try { config = JSON.parse(meta.value || "null"); } catch { config = null; }
-      if (!config) continue;
+      try { config = JSON.parse(meta?.value || "null"); } catch { config = null; }
       bundles.push({
         id: n.id,
         discountId: d.discountId,
         title: d.title,
-        percentage: config.percentage,
-        productIds: config.productIds || [],
+        percentage: config?.percentage ?? 0,
+        productIds: config?.productIds || [],
       });
     }
     return { bundles };
