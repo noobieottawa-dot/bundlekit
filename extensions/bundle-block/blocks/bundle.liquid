@@ -5,7 +5,7 @@
   {%- assign factor = 100 | minus: cfg.percentage -%}
   {%- assign variant_ids = '' -%}
   {%- assign all_available = true -%}
-  <div class="bk" data-bk-root>
+  <div class="bk" data-bk-root data-bk-main-product="{{ product.id }}">
     <h3 class="bk_title">{{ block.settings.heading }}</h3>
     <ul class="bk_list">
       {%- for handle in cfg.handles -%}
@@ -19,7 +19,9 @@
         {%- else -%}
           {%- assign v = p.selected_or_first_available_variant -%}
         {%- endif -%}
-        {%- comment -%}{%- unless v.available -%}{%- assign all_available = false -%}{%- endunless -%}{%- endcomment -%}
+        {%- unless v.available -%}
+          {%- assign all_available = false -%}
+        {%- endunless -%}
         {%- assign total = total | plus: v.price -%}
         {%- assign line_discounted = v.price | times: factor | divided_by: 100.0 | round -%}
         {%- assign discounted_total = discounted_total | plus: line_discounted -%}
@@ -30,6 +32,9 @@
           {%- endif -%}
           <span class="bk_name">{{ p.title }}</span>
           <span class="bk_price">{{ v.price | money }}</span>
+          {%- unless v.available -%}
+            <span style="color:#b42318; font-size:12px;">Out of stock</span>
+          {%- endunless -%}
         </li>
       {%- endfor -%}
     </ul>
@@ -67,9 +72,16 @@ document.addEventListener('click', async function (event) {
   var root = btn.closest('[data-bk-root]');
   var errorEl = root.querySelector('[data-bk-error]');
   errorEl.hidden = true;
-  var items = btn.dataset.variants.split(',').filter(Boolean).map(function (id) {
-    return { id: Number(id), quantity: 1 };
-  });
+  var variantIds = btn.dataset.variants.split(',').filter(Boolean).map(function (id) { return Number(id); });
+  var mainProductId = root.dataset.bkMainProduct;
+  var currentVariantInput = document.querySelector('form[action*="/cart/add"] [name="id"]');
+  if (currentVariantInput && currentVariantInput.value) {
+    var currentVariantId = Number(currentVariantInput.value);
+    if (currentVariantId && variantIds.length) {
+      variantIds[0] = currentVariantId;
+    }
+  }
+  var items = variantIds.map(function (id) { return { id: id, quantity: 1 }; });
   btn.disabled = true;
   try {
     var res = await fetch('/cart/add.js', {
