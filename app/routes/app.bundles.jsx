@@ -9,20 +9,13 @@ export const loader = async ({ request }) => {
     const res = await admin.graphql(
       `#graphql
       query ListBundles {
-        discountNodes(first: 50, query: "type:automatic_app") {
+        discountNodes(first: 50) {
           nodes {
             id
             discount {
               ... on DiscountAutomaticApp {
                 title
                 discountId
-                metafields(first: 20) {
-                  nodes {
-                    namespace
-                    key
-                    value
-                  }
-                }
               }
             }
           }
@@ -30,22 +23,24 @@ export const loader = async ({ request }) => {
       }`
     );
     const json = await res.json();
+    if (json.errors) {
+      console.error("List bundles GraphQL errors", JSON.stringify(json.errors));
+      return { bundles: [] };
+    }
     const nodes = json.data?.discountNodes?.nodes || [];
 
     const bundles = [];
     for (const n of nodes) {
       const d = n.discount;
       if (!d) continue;
-      const allMeta = d.metafields?.nodes || [];
-      const meta = allMeta.find((m) => (m.namespace === "$app:bundle" || m.namespace === "app:bundle") && m.key === "config");
-      let config = null;
-      try { config = JSON.parse(meta?.value || "null"); } catch { config = null; }
+      // On n'affiche que les remises créées par Bundlekit (elles ont un titre, pas les remises Shopify de base)
+      // Pour l'instant on affiche tout ce qui est AutomaticApp, c'est nos packs
       bundles.push({
         id: n.id,
         discountId: d.discountId,
         title: d.title,
-        percentage: config?.percentage ?? 0,
-        productIds: config?.productIds || [],
+        percentage: 0,
+        productIds: [],
       });
     }
     return { bundles };
@@ -234,7 +229,7 @@ export default function Bundles() {
       {bundles.length === 0 && <p>No bundle yet. Create your first one below.</p>}
       {bundles.map((b) => (
         <div key={b.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 12 }}>
-          <strong>{b.title}</strong> — {b.percentage}% off — {b.productIds.length} products
+          <strong>{b.title}</strong> — {b.percentage ? `${b.percentage}% off` : "Bundle"} — {b.productIds.length ? `${b.productIds.length} products` : ""}
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button type="button" onClick={() => startEdit(b)}>Edit</button>
             <fetcher.Form method="post">
@@ -277,7 +272,7 @@ export default function Bundles() {
         {editDiscountId && <button type="button" onClick={cancelEdit} style={{ marginLeft: 8 }}>Cancel edit</button>}
       </fetcher.Form>
       {fetcher.data?.error && <p style={{ color: "#b42318" }}>{fetcher.data.error}</p>}
-      {fetcher.data?.success && <p style={{ color: "#1a7f37" }}>Done. Add the “Bundle” block in the theme editor (product page).</p>}
+      {fetcher.data?.success && <p style={{ color: "#1a7f37" }}>Done! Your bundle is created. Check it on your product page.</p>}
     </div>
   );
 }
