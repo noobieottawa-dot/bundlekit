@@ -5,46 +5,55 @@ import { authenticate } from "../shopify.server";
 export const loader = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
 
-  // List all automatic app discounts = all bundles
-  const res = await admin.graphql(
-    `#graphql
-    query ListBundles {
-      discountNodes(first: 50, query: "type:automatic_app") {
-        nodes {
-          id
-          discount {
-            ... on DiscountAutomaticApp {
-              title
-              discountId
-              metafield(namespace: "$app:bundle", key: "config") {
-                value
+  try {
+    const res = await admin.graphql(
+      `#graphql
+      query ListBundles {
+        discountNodes(first: 50, query: "type:automatic_app") {
+          nodes {
+            id
+            discount {
+              ... on DiscountAutomaticApp {
+                title
+                discountId
+                metafields(first: 10) {
+                  nodes {
+                    namespace
+                    key
+                    value
+                  }
+                }
               }
             }
           }
         }
-      }
-    }`
-  );
-  const json = await res.json();
-  const nodes = json.data?.discountNodes?.nodes || [];
+      }`
+    );
+    const json = await res.json();
+    const nodes = json.data?.discountNodes?.nodes || [];
 
-  const bundles = [];
-  for (const n of nodes) {
-    const d = n.discount;
-    if (!d) continue;
-    let config = null;
-    try { config = JSON.parse(d.metafield?.value || "null"); } catch { config = null; }
-    if (!config) continue;
-    bundles.push({
-      id: n.id,
-      discountId: d.discountId,
-      title: d.title,
-      percentage: config.percentage,
-      productIds: config.productIds || [],
-    });
+    const bundles = [];
+    for (const n of nodes) {
+      const d = n.discount;
+      if (!d) continue;
+      const meta = (d.metafields?.nodes || []).find((m) => m.namespace === "$app:bundle" && m.key === "config");
+      if (!meta) continue;
+      let config = null;
+      try { config = JSON.parse(meta.value || "null"); } catch { config = null; }
+      if (!config) continue;
+      bundles.push({
+        id: n.id,
+        discountId: d.discountId,
+        title: d.title,
+        percentage: config.percentage,
+        productIds: config.productIds || [],
+      });
+    }
+    return { bundles };
+  } catch (e) {
+    console.error("List bundles error", e);
+    return { bundles: [] };
   }
-
-  return { bundles };
 };
 
 export const action = async ({ request }) => {
@@ -52,7 +61,6 @@ export const action = async ({ request }) => {
   const form = await request.formData();
   const intent = String(form.get("intent") || "create");
 
-  // DELETE : delete discount + clear product metafields
   if (intent === "delete") {
     const discountId = String(form.get("discountId") || "");
     const productIdsJson = String(form.get("productIds") || "[]");
@@ -60,7 +68,6 @@ export const action = async ({ request }) => {
     try { productIds = JSON.parse(productIdsJson); } catch { productIds = []; }
 
     try {
-      // 1. Delete the discount
       await admin.graphql(
         `#graphql
         mutation DeleteBundleDiscount($id: ID!) {
@@ -71,7 +78,6 @@ export const action = async ({ request }) => {
         }`,
         { variables: { id: discountId } }
       );
-      // 2. Clear metafields on products so block disappears
       if (productIds.length) {
         await admin.graphql(
           `#graphql
@@ -100,7 +106,6 @@ export const action = async ({ request }) => {
     }
   }
 
-  // CREATE (same as before, + edit = delete old then create new)
   const title = String(form.get("title") || "").trim();
   const percentage = Number(form.get("percentage"));
   let products = [];
@@ -115,7 +120,6 @@ export const action = async ({ request }) => {
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
 
-  // If editing, delete old discount first
   const editDiscountId = String(form.get("editDiscountId") || "");
   if (editDiscountId) {
     try {
