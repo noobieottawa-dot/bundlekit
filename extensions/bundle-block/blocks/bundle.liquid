@@ -22,9 +22,13 @@
         {%- else -%}
           {%- assign v = p.selected_or_first_available_variant -%}
         {%- endif -%}
-        {%- unless v.available -%}
+        {%- assign is_out = false -%}
+        {%- if v.inventory_management != blank and v.inventory_quantity <= 0 and v.inventory_policy != 'continue' -%}
+          {%- assign is_out = true -%}
+        {%- endif -%}
+        {%- if is_out -%}
           {%- assign all_available = false -%}
-        {%- endunless -%}
+        {%- endif -%}
         {%- assign total = total | plus: v.price -%}
         {%- assign line_discounted = v.price | times: factor | divided_by: 100.0 | round -%}
         {%- assign discounted_total = discounted_total | plus: line_discounted -%}
@@ -36,9 +40,9 @@
           {%- endif -%}
           <span class="bk_name">{{ p.title }}</span>
           <span class="bk_price">{{ v.price | money }}</span>
-          {%- unless v.available -%}
+          {%- if is_out -%}
             <span style="color:#b42318; font-size:12px;">Out of stock</span>
-          {%- endunless -%}
+          {%- endif -%}
         </li>
       {%- endfor -%}
     </ul>
