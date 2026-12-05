@@ -5,7 +5,9 @@
   {%- assign factor = 100 | minus: cfg.percentage -%}
   {%- assign variant_ids = '' -%}
   {%- assign all_available = true -%}
-  <div class="bk" data-bk-root data-bk-main-product="{{ product.id }}">
+  {%- assign pos = 0 -%}
+  {%- assign main_pos = -1 -%}
+  <div class="bk" data-bk-root data-bk-main-pos="{{ main_pos }}">
     <h3 class="bk_title">{{ block.settings.heading }}</h3>
     <ul class="bk_list">
       {%- for handle in cfg.handles -%}
@@ -16,6 +18,7 @@
         {%- endunless -%}
         {%- if p.id == product.id -%}
           {%- assign v = product.selected_or_first_available_variant -%}
+          {%- assign main_pos = pos -%}
         {%- else -%}
           {%- assign v = p.selected_or_first_available_variant -%}
         {%- endif -%}
@@ -26,6 +29,7 @@
         {%- assign line_discounted = v.price | times: factor | divided_by: 100.0 | round -%}
         {%- assign discounted_total = discounted_total | plus: line_discounted -%}
         {%- assign variant_ids = variant_ids | append: v.id | append: ',' -%}
+        {%- assign pos = pos | plus: 1 -%}
         <li class="bk_item">
           {%- if p.featured_image -%}
             <img src="{{ p.featured_image | image_url: width: 120 }}" alt="{{ p.title | escape }}" width="60" height="60" loading="lazy">
@@ -49,6 +53,13 @@
     </button>
     <p class="bk_error" data-bk-error hidden></p>
   </div>
+  <script>
+    (function () {
+      var roots = document.querySelectorAll('[data-bk-root]');
+      var root = roots[roots.length - 1];
+      if (root) root.setAttribute('data-bk-main-pos', '{{ main_pos }}');
+    })();
+  </script>
 {%- endif -%}
 
 <style>
@@ -73,12 +84,12 @@ document.addEventListener('click', async function (event) {
   var errorEl = root.querySelector('[data-bk-error]');
   errorEl.hidden = true;
   var variantIds = btn.dataset.variants.split(',').filter(Boolean).map(function (id) { return Number(id); });
-  var mainProductId = root.dataset.bkMainProduct;
+  var mainPos = Number(root.getAttribute('data-bk-main-pos'));
   var currentVariantInput = document.querySelector('form[action*="/cart/add"] [name="id"]');
-  if (currentVariantInput && currentVariantInput.value) {
+  if (currentVariantInput && currentVariantInput.value && mainPos >= 0) {
     var currentVariantId = Number(currentVariantInput.value);
-    if (currentVariantId && variantIds.length) {
-      variantIds[0] = currentVariantId;
+    if (currentVariantId && mainPos < variantIds.length) {
+      variantIds[mainPos] = currentVariantId;
     }
   }
   var items = variantIds.map(function (id) { return { id: id, quantity: 1 }; });
