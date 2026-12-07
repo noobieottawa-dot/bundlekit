@@ -1,402 +1,334 @@
 import { useState } from "react";
-import { useFetcher, useLoaderData } from "react-router";
-import { authenticate } from "../shopify.server";
+import { json } from "@remix-run/node";
+import { useLoaderData, useSubmit, useNavigation, Form } from "@remix-run/react";
+import {
+  Page,
+  Layout,
+  Card,
+  Text,
+  TextField,
+  Button,
+  BlockStack,
+  InlineStack,
+  Select,
+  ResourceList,
+  ResourceItem,
+  Thumbnail,
+  Badge,
+  Banner,
+} from "@【entity-shopify¦canonical_name=Shopify】/polaris";
+import { authenticate } from "../【entity-shopify¦canonical_name=Shopify】.server";
 
-async function runGraphQL(admin, query, variables = {}) {
-  const response = await admin.graphql(query, { variables });
-  const json = await response.json();
-  if (json.errors?.length) {
-    console.error("GraphQL errors:", JSON.stringify(json.errors));
-    throw new Error(json.errors.map((e) => e.message).join(" "));
-  }
-  return json.data;
-}
-
-function parseConfig(value) {
-  if (!value) return {};
-  try {
-    return typeof value === "string" ? JSON.parse(value) : value;
-  } catch {
-    return {};
-  }
-}
-
-export const loader = async ({ request }) => {
+export async function loader({ request }) {
   const { admin } = await authenticate.admin(request);
-  try {
-    const data = await runGraphQL(
-      admin,
-      `#graphql
-      query ListBundles {
-        discountNodes(first: 50) {
-          nodes {
+  const res = await admin.graphql(`
+    query {
+      discountNodes(first: 50) {
+        edges {
+          node {
             id
-            metafields(first: 20) {
-              nodes {
-                namespace
-                key
-                value
-              }
-            }
             discount {
+              __typename
               ... on DiscountAutomaticApp {
                 title
-                discountId
+                startsAt
               }
             }
-          }
-        }
-      }`
-    );
-    const nodes = data?.discountNodes?.nodes || [];
-    const rawBundles = [];
-    for (const node of nodes) {
-      const discount = node.discount;
-      if (!discount) continue;
-      if (!node.id.includes("DiscountAutomaticNode")) continue;
-      const metafields = node.metafields?.nodes || [];
-      const configMetafield = metafields.find(
-        (m) =>
-          m.key === "config" &&
-          (m.namespace === "$app:bundle" ||
-            m.namespace === "app:bundle" ||
-            m.namespace.endsWith("--bundle"))
-      );
-      const config = parseConfig(configMetafield?.value);
-      const productIds = Array.isArray(config.productIds) ? config.productIds : [];
-      rawBundles.push({
-        id: node.id,
-        discountId: node.id,
-        title: discount.title,
-        percentage: Number(config.percentage) || 0,
-        productIds,
-        products: [],
-      });
-    }
-    const allProductIds = [...new Set(rawBundles.flatMap((b) => b.productIds))];
-    let productMap = {};
-    if (allProductIds.length) {
-      const productData = await runGraphQL(
-        admin,
-        `#graphql
-        query GetBundleProducts($ids: [ID!]!) {
-          nodes(ids: $ids) {
-            ... on Product {
-              id
-              title
-              handle
+            metafield(namespace: "bundlekit", key: "config") {
+              value
             }
           }
-        }`,
-        { ids: allProductIds }
-      );
-      for (const product of productData?.nodes || []) {
-        if (product) {
-          productMap[product.id] = { id: product.id, title: product.title, handle: product.handle };
         }
       }
     }
-    const bundles = rawBundles.map((bundle) => ({
-      ...bundle,
-      products: bundle.productIds.map((id) => productMap[id]).filter(Boolean),
-    }));
-    return { bundles };
-  } catch (error) {
-    console.error("List bundles error:", error);
-    return { bundles: [], loaderError: error.message };
+  `);
+  const data = await res.json();
+  const bundles = [];
+  for (const edge of data.data.discountNodes.edges) {
+    const cfgRaw = edge.node.metafield?.value;
+    if (!cfgRaw) continue;
+    try {
+      const cfg = JSON.parse(cfgRaw);
+      bundles.push({
+        id: edge.node.id,
+        title: edge.node.discount?.title || cfg.name || "Bundle",
+        config: cfg,
+      });
+    } catch {}
   }
-};
+  const prodRes = await admin.graphql(`
+    query {
+      products(first: 50) {
+        edges {
+          node {
+            id
+            title
+            handle
+            status
+            featuredImage { url altText }
+            variants(first: 1) { edges { node { price } } }
+          }
+        }
+      }
+    }
+  `);
+  const prodData = await prodRes.json();
+  const products = prodData.data.products.edges.map((e) => ({
+    id: e.node.id,
+    title: e.node.title,
+    handle: e.node.handle,
+    status: e.node.status,
+    image: e.node.featuredImage?.url || "",
+    price: e.node.variants.edges[0]?.node.price || "0",
+  }));
+  return json({ bundles, products });
+}
 
-export const action = async ({ request }) => {
+export async function action({ request }) {
   const { admin } = await authenticate.admin(request);
   const form = await request.formData();
-  const intent = String(form.get("intent") || "create");
-
+  const intent = form.get("intent");
   if (intent === "delete") {
-    const discountId = String(form.get("discountId") || "");
-    let productIds = [];
-    try { productIds = JSON.parse(String(form.get("productIds") || "[]")); } catch { productIds = []; }
-    if (!discountId) return { error: "Missing discount ID." };
-    try {
-      const deleteData = await runGraphQL(
-        admin,
-        `#graphql
-        mutation DeleteBundle($id: ID!) {
-          discountAutomaticDelete(id: $id) {
-            deletedAutomaticDiscountId
-            userErrors { field message }
-          }
-        }`,
-        { id: discountId }
-      );
-      const result = deleteData.discountAutomaticDelete;
-      if (result.userErrors?.length) {
-        return { error: result.userErrors.map((e) => e.message).join(" ") };
-      }
-      if (!result.deletedAutomaticDiscountId) {
-        return { error: "Shopify did not confirm the deletion." };
-      }
-      if (productIds.length) {
-        const clearData = await runGraphQL(
-          admin,
-          `#graphql
-          mutation ClearBundleMeta($metafields: [MetafieldsSetInput!]!) {
-            metafieldsSet(metafields: $metafields) {
-              userErrors { field message }
-            }
-          }`,
-          {
-            metafields: productIds.map((ownerId) => ({
-              ownerId,
-              namespace: "bundlekit",
-              key: "config",
-              type: "json",
-              value: JSON.stringify({ percentage: 0, handles: [] }),
-            })),
-          }
-        );
-        const errors = clearData.metafieldsSet.userErrors || [];
-        if (errors.length) {
-          return { error: "Discount deleted, but product data could not be fully cleaned: " + errors.map((e) => e.message).join(" ") };
-        }
-      }
-      return { success: true, deleted: true, message: "Bundle deleted successfully." };
-    } catch (error) {
-      console.error("Delete bundle error:", error);
-      return { error: error.message || "Unable to delete this bundle." };
-    }
+    const id = form.get("id");
+    await admin.graphql(
+      `mutation($id: ID!) { discountAutomaticDelete(id: $id) { deletedAutomaticDiscountId userErrors { message } } }`,
+      { variables: { id } }
+    );
+    return json({ ok: true });
   }
-
-  const title = String(form.get("title") || "").trim();
+  const name = form.get("name");
   const percentage = Number(form.get("percentage"));
-  const editDiscountId = String(form.get("editDiscountId") || "");
-  let products = [];
-  let oldProductIds = [];
-  try { products = JSON.parse(String(form.get("products") || "[]")); } catch { products = []; }
-  try { oldProductIds = JSON.parse(String(form.get("oldProductIds") || "[]")); } catch { oldProductIds = []; }
-
-  if (!title) return { error: "Give your bundle a name." };
-  if (!Number.isFinite(percentage) || percentage < 1 || percentage > 90) {
-    return { error: "The discount must be between 1 and 90%." };
-  }
-  if (products.length < 2 || products.length > 4) {
-    return { error: "Choose between 2 and 4 products." };
-  }
-
-  const productIds = products.map((p) => p.id);
-  const handles = products.map((p) => p.handle);
-  const config = { productIds, percentage };
-
-  try {
-    if (editDiscountId) {
-      const updateData = await runGraphQL(
-        admin,
-        `#graphql
-        mutation UpdateBundle($id: ID!, $automaticAppDiscount: DiscountAutomaticAppInput!) {
-          discountAutomaticAppUpdate(id: $id, automaticAppDiscount: $automaticAppDiscount) {
-            automaticAppDiscount { title discountId }
-            userErrors { field message }
-          }
-        }`,
-        {
-          id: editDiscountId,
-          automaticAppDiscount: {
-            title,
-            functionHandle: "bundle-discount",
-            discountClasses: ["PRODUCT"],
-            combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
-            metafields: [{ namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(config) }],
-          },
-        }
-      );
-      const updateResult = updateData.discountAutomaticAppUpdate;
-      if (updateResult.userErrors?.length) {
-        return { error: updateResult.userErrors.map((e) => e.message).join(" ") };
+  const handles = JSON.parse(form.get("handles") || "[]");
+  const bundleType = form.get("bundleType") || "fixed";
+  const minItems = Number(form.get("minItems") || handles.length);
+  const editId = form.get("editId");
+  const config = {
+    name,
+    percentage,
+    handles,
+    bundleType,
+    minItems: bundleType === "mix_match" ? minItems : handles.length,
+  };
+  const metafield = {
+    namespace: "bundlekit",
+    key: "config",
+    type: "json",
+    value: JSON.stringify(config),
+  };
+  if (editId) {
+    await admin.graphql(
+      `mutation($id: ID!, $metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) { userErrors { message } }
+      }`,
+      {
+        variables: {
+          id: editId,
+          metafields: [{ ...metafield, ownerId: editId }],
+        },
       }
-      if (!updateResult.automaticAppDiscount) {
-        return { error: "Shopify could not update this bundle." };
-      }
-    } else {
-      const createData = await runGraphQL(
-        admin,
-        `#graphql
-        mutation CreateBundle($automaticAppDiscount: DiscountAutomaticAppInput!) {
-          discountAutomaticAppCreate(automaticAppDiscount: $automaticAppDiscount) {
-            automaticAppDiscount { discountId title }
-            userErrors { field message }
-          }
-        }`,
-        {
-          automaticAppDiscount: {
-            title,
-            functionHandle: "bundle-discount",
-            startsAt: new Date().toISOString(),
-            discountClasses: ["PRODUCT"],
-            combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
-            metafields: [{ namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(config) }],
-          },
-        }
-      );
-      const createResult = createData.discountAutomaticAppCreate;
-      if (createResult.userErrors?.length) {
-        return { error: createResult.userErrors.map((e) => e.message).join(" ") };
-      }
-      if (!createResult.automaticAppDiscount) {
-        return { error: "Unable to create the discount." };
-      }
-    }
-
-    const removedProductIds = oldProductIds.filter((id) => !productIds.includes(id));
-    if (removedProductIds.length) {
-      const clearData = await runGraphQL(
-        admin,
-        `#graphql
-        mutation ClearOldProducts($metafields: [MetafieldsSetInput!]!) {
-          metafieldsSet(metafields: $metafields) {
-            userErrors { field message }
-          }
-        }`,
-        {
-          metafields: removedProductIds.map((ownerId) => ({
-            ownerId,
-            namespace: "bundlekit",
-            key: "config",
-            type: "json",
-            value: JSON.stringify({ percentage: 0, handles: [] }),
-          })),
-        }
-      );
-      const errors = clearData.metafieldsSet.userErrors || [];
-      if (errors.length) {
-        return { error: "Bundle saved, but old product data could not be fully cleaned: " + errors.map((e) => e.message).join(" ") };
-      }
-    }
-
-    const metaData = await runGraphQL(
-      admin,
-      `#graphql
-      mutation SetBundleConfig($metafields: [MetafieldsSetInput!]!) {
-        metafieldsSet(metafields: $metafields) {
-          userErrors { field message }
+    );
+    const upd = await admin.graphql(
+      `mutation($id: ID!, $automaticAppDiscount: DiscountAutomaticAppInput!) {
+        discountAutomaticAppUpdate(id: $id, automaticAppDiscount: $automaticAppDiscount) {
+          userErrors { message }
         }
       }`,
       {
-        metafields: productIds.map((ownerId) => ({
-          ownerId,
-          namespace: "bundlekit",
-          key: "config",
-          type: "json",
-          value: JSON.stringify({ percentage, handles }),
-        })),
+        variables: {
+          id: editId,
+          automaticAppDiscount: {
+            title: name,
+            functionId: process.env.【entity-SHOPIFY_BUNDLE_FUNCTION_ID¦canonical_name=Shopify】,
+            startsAt: new Date().toISOString(),
+          },
+        },
       }
     );
-    const metaErrors = metaData.metafieldsSet.userErrors || [];
-    if (metaErrors.length) {
-      return { error: metaErrors.map((e) => e.message).join(" ") };
+    const updJson = await upd.json();
+    if (updJson.data?.discountAutomaticAppUpdate?.userErrors?.length) {
+      return json({ error: updJson.data.discountAutomaticAppUpdate.userErrors[0].message }, { status: 400 });
     }
-
-    return { success: true, message: editDiscountId ? "Bundle updated successfully." : "Bundle created successfully." };
-  } catch (error) {
-    console.error("Bundle action error:", error);
-    return { error: error.message || "Something went wrong. Please try again." };
+    return json({ ok: true });
   }
-};
+  const res = await admin.graphql(
+    `mutation($automaticAppDiscount: DiscountAutomaticAppInput!) {
+      discountAutomaticAppCreate(automaticAppDiscount: $automaticAppDiscount) {
+        automaticAppDiscount { discountId }
+        userErrors { message }
+      }
+    }`,
+    {
+      variables: {
+        automaticAppDiscount: {
+          title: name,
+          functionId: process.env.【entity-SHOPIFY_BUNDLE_FUNCTION_ID¦canonical_name=Shopify】,
+          startsAt: new Date().toISOString(),
+          metafields: [metafield],
+        },
+      }
+    }
+  );
+  const data = await res.json();
+  if (data.data?.discountAutomaticAppCreate?.userErrors?.length) {
+    return json({ error: data.data.discountAutomaticAppCreate.userErrors[0].message }, { status: 400 });
+  }
+  return json({ ok: true });
+}
 
 export default function Bundles() {
-  const { bundles, loaderError } = useLoaderData();
-  const fetcher = useFetcher();
-  const [products, setProducts] = useState([]);
-  const [editTitle, setEditTitle] = useState("");
-  const [editPercentage, setEditPercentage] = useState(10);
-  const [editDiscountId, setEditDiscountId] = useState("");
-  const [oldProductIds, setOldProductIds] = useState([]);
-  const busy = fetcher.state !== "idle";
+  const { bundles, products } = useLoaderData();
+  const submit = useSubmit();
+  const nav = useNavigation();
+  const [name, setName] = useState("");
+  const [percentage, setPercentage] = useState("20");
+  const [bundleType, setBundleType] = useState("fixed");
+  const [minItems, setMinItems] = useState("3");
+  const [selected, setSelected] = useState([]);
+  const [editId, setEditId] = useState("");
+  const [error, setError] = useState("");
 
-  async function pickProducts() {
-    const selected = await window.shopify.resourcePicker({
-      type: "product",
-      multiple: 4,
-      action: "select",
-    });
-    if (selected) {
-      setProducts(selected.map((p) => ({ id: p.id, title: p.title, handle: p.handle })));
-    }
-  }
+  const toggleProduct = (handle) => {
+    setSelected((prev) => prev.includes(handle) ? prev.filter((h) => h !== handle) : [...prev, handle]);
+  };
 
-  function startEdit(bundle) {
-    setEditTitle(bundle.title);
-    setEditPercentage(bundle.percentage || 10);
-    setEditDiscountId(bundle.discountId);
-    setOldProductIds(bundle.productIds || []);
-    setProducts(bundle.products || []);
+  const startEdit = (b) => {
+    setName(b.config.name);
+    setPercentage(String(b.config.percentage));
+    setBundleType(b.config.bundleType || "fixed");
+    setMinItems(String(b.config.minItems || b.config.handles.length));
+    setSelected(b.config.handles);
+    setEditId(b.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  };
 
-  function cancelEdit() {
-    setEditTitle("");
-    setEditPercentage(10);
-    setEditDiscountId("");
-    setOldProductIds([]);
-    setProducts([]);
-  }
+  const resetForm = () => {
+    setName("");
+    setPercentage("20");
+    setBundleType("fixed");
+    setMinItems("3");
+    setSelected([]);
+    setEditId("");
+    setError("");
+  };
+
+  const handleSave = () => {
+    if (!name.trim()) { setError("Please enter a bundle name."); return; }
+    const pct = Number(percentage);
+    if (!pct || pct <= 0 || pct > 90) { setError("Please enter a percentage between 1 and 90."); return; }
+    if (selected.length < 2) { setError("Please select at least 2 products."); return; }
+    if (bundleType === "mix_match") {
+      const m = Number(minItems);
+      if (!m || m < 2 || m > selected.length) {
+        setError(`For Mix & Match, choose a number between 2 and ${selected.length}.`);
+        return;
+      }
+    }
+    const fd = new FormData();
+    fd.append("name", name);
+    fd.append("percentage", percentage);
+    fd.append("handles", JSON.stringify(selected));
+    fd.append("bundleType", bundleType);
+    fd.append("minItems", minItems);
+    if (editId) fd.append("editId", editId);
+    submit(fd, { method: "post" });
+    resetForm();
+  };
 
   return (
-    <div style={{ maxWidth: 640, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
-      <h1>My bundles</h1>
-      {loaderError && <p style={{ color: "#b42318" }}>Unable to load bundles: {loaderError}</p>}
-      {bundles.length === 0 && <p>No bundle yet. Create your first one below.</p>}
-      {bundles.map((b) => (
-        <div key={b.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 12 }}>
-          <strong>{b.title}</strong>
-          <p style={{ margin: "6px 0" }}>
-            {b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
-            {" — "}
-            {b.productIds.length} products
-          </p>
-          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button type="button" onClick={() => startEdit(b)}>Edit</button>
-            <fetcher.Form method="post">
-              <input type="hidden" name="intent" value="delete" />
-              <input type="hidden" name="discountId" value={b.id} />
-              <input type="hidden" name="productIds" value={JSON.stringify(b.productIds)} />
-              <button type="submit" disabled={busy} onClick={(e) => { if (!confirm("Delete this bundle?")) e.preventDefault(); }}>
-                Delete
-              </button>
-            </fetcher.Form>
-          </div>
-        </div>
-      ))}
-
-      <h1 style={{ marginTop: 32 }}>{editDiscountId ? "Edit bundle" : "Create a bundle"}</h1>
-      <fetcher.Form method="post">
-        <input type="hidden" name="intent" value="create" />
-        <input type="hidden" name="editDiscountId" value={editDiscountId} />
-        <input type="hidden" name="oldProductIds" value={JSON.stringify(oldProductIds)} />
-        <label>
-          Bundle name
-          <input name="title" required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
-        </label>
-        <label>
-          Discount (%)
-          <input name="percentage" type="number" min="1" max="90" required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
-        </label>
-        <button type="button" onClick={pickProducts}>
-          Choose products (2 to 4)
-        </button>
-        <ul>
-          {products.map((p) => (
-            <li key={p.id}>{p.title}</li>
-          ))}
-        </ul>
-        {editDiscountId && <p style={{ fontSize: 13, color: "#666" }}>You are editing an existing bundle. Your current products and discount have been loaded. You can change them before saving.</p>}
-        <input type="hidden" name="products" value={JSON.stringify(products)} />
-        <button type="submit" disabled={busy || products.length < 2}>
-          {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
-        </button>
-        {editDiscountId && <button type="button" onClick={cancelEdit} style={{ marginLeft: 8 }}>Cancel edit</button>}
-      </fetcher.Form>
-      {fetcher.data?.error && <p style={{ color: "#b42318" }}>{fetcher.data.error}</p>}
-      {fetcher.data?.success && <p style={{ color: "#1a7f37" }}>{fetcher.data?.message || "Done! Your bundle is created. Check it on your product page."}</p>}
-    </div>
+    <Page title="My bundles">
+      <Layout>
+        <Layout.Section>
+          <Card>
+            <BlockStack gap="400">
+              <Text as="h2" variant="headingMd">{editId ? "Edit bundle" : "Create a bundle"}</Text>
+              {error && <Banner tone="critical">{error}</Banner>}
+              <TextField label="Bundle name" value={name} onChange={setName} placeholder="e.g. Winter Pack" autoComplete="off" />
+              <InlineStack gap="400">
+                <Select
+                  label="Bundle type"
+                  options={[
+                    { label: "Fixed bundle - same products every time", value: "fixed" },
+                    { label: "Mix & Match - customer chooses", value: "mix_match" },
+                  ]}
+                  value={bundleType}
+                  onChange={setBundleType}
+                />
+                <TextField label="Discount %" type="number" value={percentage} onChange={setPercentage} autoComplete="off" />
+                {bundleType === "mix_match" && (
+                  <TextField label="Customer must choose" type="number" value={minItems} onChange={setMinItems} autoComplete="off" helpText="e.g. Choose 3 out of the list below" />
+                )}
+              </InlineStack>
+              {bundleType === "mix_match" && (
+                <Banner tone="info">
+                  Mix &amp; Match: choose {selected.length} products below, the customer will pick {minItems} of them on the product page to get -{percentage}% off.
+                </Banner>
+              )}
+              <Text as="p" variant="bodyMd">
+                {bundleType === "fixed" ? "Select the products in this fixed bundle:" : "Select the pool of products the customer can choose from:"}
+              </Text>
+              <ResourceList
+                resourceName={{ singular: "product", plural: "products" }}
+                items={products.filter((p) => p.status === "ACTIVE")}
+                renderItem={(item) => {
+                  const isSelected = selected.includes(item.handle);
+                  return (
+                    <ResourceItem id={item.id} onClick={() => toggleProduct(item.handle)}>
+                      <InlineStack gap="300" align="space-between" blockAlign="center">
+                        <InlineStack gap="300" blockAlign="center">
+                          <Thumbnail source={item.image} alt={item.title} size="small" />
+                          <Text as="span">{item.title}</Text>
+                        </InlineStack>
+                        <InlineStack gap="200" blockAlign="center">
+                          <Text as="span">${item.price}</Text>
+                          <Button size="slim" variant={isSelected ? "primary" : "secondary"} onClick={() => toggleProduct(item.handle)}>
+                            {isSelected ? "Selected" : "Select"}
+                          </Button>
+                        </InlineStack>
+                      </InlineStack>
+                    </ResourceItem>
+                  );
+                }}
+              />
+              <InlineStack gap="300">
+                <Button variant="primary" onClick={handleSave} loading={nav.state === "submitting"}>
+                  {editId ? "Save changes" : "Create bundle"}
+                </Button>
+                {editId && <Button onClick={resetForm}>Cancel edit</Button>}
+              </InlineStack>
+            </BlockStack>
+          </Card>
+        </Layout.Section>
+        <Layout.Section>
+          <Card>
+            <BlockStack gap="300">
+              <Text as="h2" variant="headingMd">Your bundles</Text>
+              {bundles.length === 0 && <Text as="p">No bundles yet. Create your first bundle above.</Text>}
+              {bundles.map((b) => (
+                <InlineStack key={b.id} gap="300" align="space-between" blockAlign="center">
+                  <BlockStack gap="100">
+                    <Text as="p" fontWeight="bold">{b.config.name} - {b.config.percentage}% off</Text>
+                    <Text as="p" tone="subdued">
+                      {b.config.bundleType === "mix_match" ? `Mix & Match - Choose ${b.config.minItems} out of ${b.config.handles.length}` : `Fixed - ${b.config.handles.length} products`}
+                    </Text>
+                  </BlockStack>
+                  <InlineStack gap="200">
+                    <Badge tone={b.config.bundleType === "mix_match" ? "success" : "info"}>
+                      {b.config.bundleType === "mix_match" ? "Mix & Match" : "Fixed"}
+                    </Badge>
+                    <Button size="slim" onClick={() => startEdit(b)}>Edit</Button>
+                    <Button size="slim" tone="critical" onClick={() => {
+                      const fd = new FormData();
+                      fd.append("intent", "delete");
+                      fd.append("id", b.id);
+                      submit(fd, { method: "post" });
+                    }}>Delete</Button>
+                  </InlineStack>
+                </InlineStack>
+              ))}
+            </BlockStack>
+          </Card>
+        </Layout.Section>
+      </Layout>
+    </Page>
   );
 }
