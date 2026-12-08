@@ -48,28 +48,47 @@ export default /**
   }
   const targets = [];
   if (bundleType === "mix_match") {
-    const distinct = new Set(poolLines.map((p) => p.handle)).size;
-    if (distinct < minItems) {
+    const byHandle = new Map();
+    for (const p of poolLines) {
+      if (!byHandle.has(p.handle)) byHandle.set(p.handle, []);
+      byHandle.get(p.handle).push(p);
+    }
+    const distinctList = [];
+    for (const [handle, lines] of byHandle) {
+      const qty = lines.reduce((s, l) => s + l.qty, 0);
+      const totalPrice = lines.reduce((s, l) => s + l.price, 0);
+      const unitPrice = qty ? totalPrice / qty : 0;
+      distinctList.push({ handle, lines, qty, unitPrice });
+    }
+    if (distinctList.length < minItems) {
       return { discounts: [], discountApplicationStrategy: "FIRST" };
     }
-    const totalQty = poolLines.reduce((s, p) => s + p.qty, 0);
-    const sets = Math.floor(totalQty / minItems);
-    if (sets < 1) {
+    let packs = 0;
+    for (let p = 1; p <= 100; p++) {
+      let slots = 0;
+      for (const d of distinctList) slots += Math.min(d.qty, p);
+      if (slots >= p * minItems) packs = p;
+      else break;
+    }
+    if (packs < 1) {
       return { discounts: [], discountApplicationStrategy: "FIRST" };
     }
-    let toDiscount = sets * minItems;
-    const sorted = [...poolLines].sort((a, b) => {
-      const pa = a.qty ? a.price / a.qty : 0;
-      const pb = b.qty ? b.price / b.qty : 0;
-      return pa - pb;
-    });
-    for (const p of sorted) {
+    const sorted = [...distinctList].sort((a, b) => a.unitPrice - b.unitPrice);
+    let toDiscount = packs * minItems;
+    for (const d of sorted) {
       if (toDiscount <= 0) break;
-      const q = Math.min(p.qty, toDiscount);
-      if (q > 0) {
-        targets.push({ cartLine: { id: p.line.id, quantity: q } });
-        toDiscount -= q;
+      const q = Math.min(d.qty, packs, toDiscount);
+      if (q <= 0) continue;
+      let left = q;
+      for (const l of d.lines) {
+        if (left <= 0) break;
+        const take = Math.min(l.qty, left);
+        if (take > 0) {
+          targets.push({ cartLine: { id: l.line.id, quantity: take } });
+          left -= take;
+        }
       }
+      toDiscount -= q;
     }
   } else {
     const byHandle = new Map();
