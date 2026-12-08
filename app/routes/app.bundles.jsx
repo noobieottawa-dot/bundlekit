@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 
@@ -70,6 +70,8 @@ export const loader = async ({ request }) => {
         title: discount.title,
         percentage: Number(config.percentage) || 0,
         productIds,
+        bundleType: config.bundleType === "mix_match" ? "mix_match" : "fixed",
+        minItems: Number(config.minItems) || productIds.length,
         products: [],
       });
     }
@@ -134,7 +136,7 @@ export const action = async ({ request }) => {
         return { error: result.userErrors.map((e) => e.message).join(" ") };
       }
       if (!result.deletedAutomaticDiscountId) {
-        return { error: "Shopify did not confirm the deletion." };
+        return { error: "【entity-Shopify¦canonical_name=Shopify】 did not confirm the deletion." };
       }
       if (productIds.length) {
         const clearData = await runGraphQL(
@@ -169,6 +171,8 @@ export const action = async ({ request }) => {
 
   const title = String(form.get("title") || "").trim();
   const percentage = Number(form.get("percentage"));
+  const bundleType = String(form.get("bundleType") || "fixed") === "mix_match" ? "mix_match" : "fixed";
+  const minItems = Number(form.get("minItems") || 0);
   const editDiscountId = String(form.get("editDiscountId") || "");
   let products = [];
   let oldProductIds = [];
@@ -179,13 +183,18 @@ export const action = async ({ request }) => {
   if (!Number.isFinite(percentage) || percentage < 1 || percentage > 90) {
     return { error: "The discount must be between 1 and 90%." };
   }
-  if (products.length < 2 || products.length > 4) {
-    return { error: "Choose between 2 and 4 products." };
+  if (products.length < 2 || products.length > 30) {
+    return { error: "Choose between 2 and 30 products." };
+  }
+  if (bundleType === "mix_match") {
+    if (!Number.isInteger(minItems) || minItems < 2 || minItems > products.length) {
+      return { error: "For Mix & Match, choose a number between 2 and " + products.length + "." };
+    }
   }
 
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
-  const config = { productIds, percentage };
+  const config = { productIds, percentage, bundleType, minItems: bundleType === "mix_match" ? minItems : productIds.length };
 
   try {
     if (editDiscountId) {
@@ -286,7 +295,7 @@ export const action = async ({ request }) => {
           namespace: "bundlekit",
           key: "config",
           type: "json",
-          value: JSON.stringify({ percentage, handles }),
+          value: JSON.stringify({ percentage, handles, bundleType, minItems: bundleType === "mix_match" ? minItems : handles.length }),
         })),
       }
     );
@@ -308,14 +317,28 @@ export default function Bundles() {
   const [products, setProducts] = useState([]);
   const [editTitle, setEditTitle] = useState("");
   const [editPercentage, setEditPercentage] = useState(10);
+  const [bundleType, setBundleType] = useState("fixed");
+  const [minItems, setMinItems] = useState(3);
   const [editDiscountId, setEditDiscountId] = useState("");
   const [oldProductIds, setOldProductIds] = useState([]);
   const busy = fetcher.state !== "idle";
 
+  useEffect(() => {
+    if (fetcher.data?.success && fetcher.state === "idle") {
+      setEditTitle("");
+      setEditPercentage(10);
+      setBundleType("fixed");
+      setMinItems(3);
+      setEditDiscountId("");
+      setOldProductIds([]);
+      setProducts([]);
+    }
+  }, [fetcher.data, fetcher.state]);
+
   async function pickProducts() {
     const selected = await window.shopify.resourcePicker({
       type: "product",
-      multiple: 4,
+      multiple: 30,
       action: "select",
     });
     if (selected) {
@@ -326,6 +349,8 @@ export default function Bundles() {
   function startEdit(bundle) {
     setEditTitle(bundle.title);
     setEditPercentage(bundle.percentage || 10);
+    setBundleType(bundle.bundleType || "fixed");
+    setMinItems(bundle.minItems || bundle.productIds.length || 3);
     setEditDiscountId(bundle.discountId);
     setOldProductIds(bundle.productIds || []);
     setProducts(bundle.products || []);
@@ -335,6 +360,8 @@ export default function Bundles() {
   function cancelEdit() {
     setEditTitle("");
     setEditPercentage(10);
+    setBundleType("fixed");
+    setMinItems(3);
     setEditDiscountId("");
     setOldProductIds([]);
     setProducts([]);
@@ -351,7 +378,7 @@ export default function Bundles() {
           <p style={{ margin: "6px 0" }}>
             {b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
             {" — "}
-            {b.productIds.length} products
+            {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : `Fixed - ${b.productIds.length} products`}
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button type="button" onClick={() => startEdit(b)}>Edit</button>
@@ -377,17 +404,35 @@ export default function Bundles() {
           <input name="title" required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
         </label>
         <label>
+          Bundle type
+          <select name="bundleType" value={bundleType} onChange={(e) => setBundleType(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }}>
+            <option value="fixed">Fixed bundle - same products every time</option>
+            <option value="mix_match">Mix &amp; Match - customer chooses</option>
+          </select>
+        </label>
+        <label>
           Discount (%)
           <input name="percentage" type="number" min="1" max="90" required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
         </label>
+        {bundleType === "mix_match" && (
+          <label>
+            Customer must choose
+            <input name="minItems" type="number" min="2" max="30" required value={minItems} onChange={(e) => setMinItems(Number(e.target.value))} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
+            <span style={{ fontSize: 13, color: "#666" }}>Example: Choose 3 out of the list below</span>
+          </label>
+        )}
+        {bundleType === "fixed" && <input type="hidden" name="minItems" value={products.length} />}
         <button type="button" onClick={pickProducts}>
-          Choose products (2 to 4)
+          Choose products (2 to 30)
         </button>
         <ul>
           {products.map((p) => (
             <li key={p.id}>{p.title}</li>
           ))}
         </ul>
+        {bundleType === "mix_match" && products.length >= 2 && (
+          <p style={{ fontSize: 13, color: "#666" }}>Mix &amp; Match: customer will pick {minItems} different products out of {products.length} to get -{editPercentage}% off.</p>
+        )}
         {editDiscountId && <p style={{ fontSize: 13, color: "#666" }}>You are editing an existing bundle. Your current products and discount have been loaded. You can change them before saving.</p>}
         <input type="hidden" name="products" value={JSON.stringify(products)} />
         <button type="submit" disabled={busy || products.length < 2}>

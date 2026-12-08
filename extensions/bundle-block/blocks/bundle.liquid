@@ -1,5 +1,10 @@
 {%- assign cfg = product.metafields.bundlekit.config.value -%}
 {%- if cfg != blank and cfg.handles.size > 1 -%}
+  {%- assign is_mix = false -%}
+  {%- if cfg.bundleType == 'mix_match' -%}
+    {%- assign is_mix = true -%}
+  {%- endif -%}
+  {%- assign min_items = cfg.minItems | default: cfg.handles.size -%}
   {%- assign total = 0 -%}
   {%- assign discounted_total = 0 -%}
   {%- assign factor = 100 | minus: cfg.percentage -%}
@@ -7,8 +12,11 @@
   {%- assign all_available = true -%}
   {%- assign pos = 0 -%}
   {%- assign main_pos = -1 -%}
-  <div class="bk" data-bk-root data-bk-main-pos="{{ main_pos }}">
+  <div class="bk" data-bk-root data-bk-main-pos="{{ main_pos }}" data-bk-mix="{{ is_mix }}" data-bk-min="{{ min_items }}" data-bk-pct="{{ cfg.percentage }}">
     <h3 class="bk_title">{{ block.settings.heading }}</h3>
+    {%- if is_mix -%}
+      <p class="bk_mix_info">Choose {{ min_items }} different products, get -{{ cfg.percentage }}% on your selection. <span data-bk-count>You chose 0 / {{ min_items }}</span></p>
+    {%- endif -%}
     <ul class="bk_list">
       {%- for handle in cfg.handles -%}
         {%- assign p = all_products[handle] -%}
@@ -23,9 +31,9 @@
           {%- assign v = p.selected_or_first_available_variant -%}
         {%- endif -%}
         {%- assign is_out = false -%}
-        {%- if v.inventory_management != blank and v.inventory_quantity <= 0 and v.inventory_policy != 'continue' -%}
+        {%- unless v.available -%}
           {%- assign is_out = true -%}
-        {%- endif -%}
+        {%- endunless -%}
         {%- if is_out -%}
           {%- assign all_available = false -%}
         {%- endif -%}
@@ -35,6 +43,9 @@
         {%- assign variant_ids = variant_ids | append: v.id | append: ',' -%}
         {%- assign pos = pos | plus: 1 -%}
         <li class="bk_item">
+          {%- if is_mix -%}
+            <input type="checkbox" class="bk_check" data-bk-check data-variant="{{ v.id }}" data-price="{{ v.price }}" {% if is_out %}disabled{% endif %}>
+          {%- endif -%}
           {%- if p.featured_image -%}
             <img src="{{ p.featured_image | image_url: width: 120 }}" alt="{{ p.title | escape }}" width="60" height="60" loading="lazy">
           {%- endif -%}
@@ -46,14 +57,18 @@
         </li>
       {%- endfor -%}
     </ul>
-    {%- assign discounted = discounted_total -%}
-    <p class="bk_total">
-      <s>{{ total | money }}</s>
-      <strong>{{ discounted | money }}</strong>
-      <span class="bk_badge">-{{ cfg.percentage }}%</span>
-    </p>
-    <button type="button" class="bk_btn" data-bk-add data-variants="{{ variant_ids }}" {% unless all_available %}disabled{% endunless %}>
-      {% if all_available %}{{ block.settings.button_label }}{% else %}Unavailable{% endif %}
+    {%- if is_mix -%}
+      <p class="bk_total"><span data-bk-mix-total>Choose {{ min_items }} products to see your total</span></p>
+    {%- else -%}
+      {%- assign discounted = discounted_total -%}
+      <p class="bk_total">
+        <s>{{ total | money }}</s>
+        <strong>{{ discounted | money }}</strong>
+        <span class="bk_badge">-{{ cfg.percentage }}%</span>
+      </p>
+    {%- endif -%}
+    <button type="button" class="bk_btn" data-bk-add data-variants="{{ variant_ids }}" {% if is_mix %}disabled{% elsif all_available == false %}disabled{% endif %}>
+      {% if is_mix %}Choose {{ min_items }} products{% elsif all_available %}{{ block.settings.button_label }}{% else %}Unavailable{% endif %}
     </button>
     <p class="bk_error" data-bk-error hidden></p>
   </div>
@@ -69,6 +84,7 @@
 <style>
 .bk { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 16px 0; }
 .bk_title { margin: 0 0 12px; }
+.bk_mix_info { margin: 0 0 12px; font-size: 14px; }
 .bk_list { list-style: none; margin: 0; padding: 0; }
 .bk_item { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
 .bk_item img { border-radius: 4px; object-fit: cover; }
@@ -78,19 +94,73 @@
 .bk_btn { width: 100%; padding: 12px; border: 0; border-radius: 6px; background: #111; color: #fff; cursor: pointer; }
 .bk_btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 .bk_error { color: #b42318; margin: 8px 0 0; }
+.bk_check { width: 18px; height: 18px; cursor: pointer; }
+.bk_check[disabled] { opacity: 0.4; cursor: not-allowed; }
 </style>
 
 <script>
+function bkMoney(cents) {
+  try { return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }); } catch (e) { return '$' + (cents / 100).toFixed(2); }
+}
+document.addEventListener('change', function (event) {
+  var check = event.target.closest('[data-bk-check]');
+  if (!check) return;
+  var root = check.closest('[data-bk-root]');
+  if (!root || root.dataset.bkMix !== 'true') return;
+  var min = Number(root.dataset.bkMin || 0);
+  var pct = Number(root.dataset.bkPct || 0);
+  var checks = root.querySelectorAll('[data-bk-check]');
+  var selected = [];
+  checks.forEach(function (c) { if (c.checked) selected.push(c); });
+  var countEl = root.querySelector('[data-bk-count]');
+  if (countEl) countEl.textContent = 'You chose ' + selected.length + ' / ' + min;
+  var btn = root.querySelector('[data-bk-add]');
+  var totalEl = root.querySelector('[data-bk-mix-total]');
+  var total = 0;
+  selected.forEach(function (c) { total += Number(c.dataset.price || 0); });
+  var discounted = Math.round(total * (100 - pct) / 100);
+  if (selected.length === min) {
+    btn.disabled = false;
+    btn.textContent = 'Add my selection';
+  } else {
+    btn.disabled = true;
+    btn.textContent = 'Choose ' + min + ' products';
+  }
+  checks.forEach(function (c) {
+    if (!c.checked) {
+      var isOut = c.hasAttribute('disabled') && c.closest('.bk_item') && c.closest('.bk_item').textContent.indexOf('Out of stock') !== -1;
+      if (selected.length >= min && !isOut) { c.disabled = true; } else if (!isOut) { c.disabled = false; }
+    }
+  });
+  if (totalEl) {
+    if (selected.length === 0) {
+      totalEl.textContent = 'Choose ' + min + ' products to see your total';
+    } else {
+      totalEl.textContent = 'Total: ' + bkMoney(total) + ' -> ' + bkMoney(discounted) + ' (-' + pct + '%)';
+    }
+  }
+});
+
 document.addEventListener('click', async function (event) {
   var btn = event.target.closest('[data-bk-add]');
   if (!btn || btn.disabled) return;
   var root = btn.closest('[data-bk-root]');
   var errorEl = root.querySelector('[data-bk-error]');
   errorEl.hidden = true;
-  var variantIds = btn.dataset.variants.split(',').filter(Boolean).map(function (id) { return Number(id); });
+  var isMix = root.dataset.bkMix === 'true';
+  var variantIds;
+  if (isMix) {
+    variantIds = [];
+    root.querySelectorAll('[data-bk-check]:checked').forEach(function (c) {
+      variantIds.push(Number(c.dataset.variant));
+    });
+    if (!variantIds.length) return;
+  } else {
+    variantIds = btn.dataset.variants.split(',').filter(Boolean).map(function (id) { return Number(id); });
+  }
   var mainPos = Number(root.getAttribute('data-bk-main-pos'));
   var currentVariantInput = document.querySelector('form[action*="/cart/add"] [name="id"]');
-  if (currentVariantInput && currentVariantInput.value && mainPos >= 0) {
+  if (currentVariantInput && currentVariantInput.value && mainPos >= 0 && !isMix) {
     var currentVariantId = Number(currentVariantInput.value);
     if (currentVariantId && mainPos < variantIds.length) {
       variantIds[mainPos] = currentVariantId;
