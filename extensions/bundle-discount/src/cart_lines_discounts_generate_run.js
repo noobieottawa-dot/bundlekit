@@ -1,114 +1,109 @@
-/**
- * @typedef {import("../generated/api").CartInput} RunInput
- * @typedef {import("../generated/api").CartLinesDiscountsGenerateRunResult} CartLinesDiscountsGenerateRunResult
- */
-
-const NO_DISCOUNT = { operations: [] };
+// @ts-check
 
 /**
- * Config lue dans la metafield de la remise :
- *  - Fixed (par défaut) : {"productIds": [...], "percentage": 10}
- *  - Mix & Match : {"productIds": [...], "percentage": 10, "bundleType": "mix_match", "minItems": 3}
- * @param {RunInput} input
- * @returns {CartLinesDiscountsGenerateRunResult}
+ * @typedef {import("../generated/api").InputQuery} InputQuery
+ * @typedef {import("../generated/api").FunctionResult} FunctionResult
  */
-export function cartLinesDiscountsGenerateRun(input) {
-  const raw = input.discount?.metafield?.value;
-  if (!raw) return NO_DISCOUNT;
 
-  let config;
-  try {
-    config = JSON.parse(raw);
-  } catch {
-    return NO_DISCOUNT;
+export default /**
+ * @param {InputQuery} input
+ * @returns {FunctionResult}
+ */
+(input) => {
+  const discountNode = input.discountNode;
+  if (!discountNode || !discountNode.metafield) {
+    return { discounts: [], discountApplicationStrategy: "FIRST" };
   }
-
-  const { productIds, percentage } = config;
+  let config = {};
+  try {
+    config = JSON.parse(discountNode.metafield.value || "{}");
+  } catch {
+    return { discounts: [], discountApplicationStrategy: "FIRST" };
+  }
+  const percentage = Number(config.percentage) || 0;
+  if (!percentage || percentage < 1 || percentage > 90) {
+    return { discounts: [], discountApplicationStrategy: "FIRST" };
+  }
+  const handles = Array.isArray(config.handles) ? config.handles : [];
+  const productIds = Array.isArray(config.productIds) ? config.productIds : [];
   const bundleType = config.bundleType === "mix_match" ? "mix_match" : "fixed";
-  const valid =
-    Array.isArray(productIds) &&
-    productIds.length >= 2 &&
-    typeof percentage === "number" &&
-    percentage > 0 &&
-    percentage <= 100;
-  if (!valid) return NO_DISCOUNT;
-
-  // Lignes du panier qui appartiennent au pack
-  const lines = [];
+  const minItems = Number(config.minItems) || handles.length || productIds.length;
+  if (handles.length < 2 && productIds.length < 2) {
+    return { discounts: [], discountApplicationStrategy: "FIRST" };
+  }
+  const poolLines = [];
   for (const line of input.cart.lines) {
-    if (line.merchandise.__typename !== "ProductVariant") continue;
-    const productId = line.merchandise.product.id;
-    if (productIds.includes(productId)) {
-      lines.push({ id: line.id, productId, quantity: line.quantity });
+    const prod = line.merchandise?.product;
+    const handle = prod?.handle || "";
+    const pid = prod?.id || "";
+    let inBundle = false;
+    if (handles.length && handle && handles.includes(handle)) inBundle = true;
+    if (productIds.length && pid && productIds.includes(pid)) inBundle = true;
+    if (inBundle) {
+      poolLines.push({ line, handle: handle || pid, qty: line.quantity, price: Number(line.cost?.totalAmount?.amount || 0) });
     }
   }
-
-  const targets =
-    bundleType === "mix_match"
-      ? mixMatchTargets(lines, config.minItems)
-      : fixedTargets(lines, productIds);
-
-  if (!targets.length) return NO_DISCOUNT;
-
+  if (!poolLines.length) {
+    return { discounts: [], discountApplicationStrategy: "FIRST" };
+  }
+  const targets = [];
+  if (bundleType === "mix_match") {
+    const distinct = new Set(poolLines.map((p) => p.handle)).size;
+    if (distinct < minItems) {
+      return { discounts: [], discountApplicationStrategy: "FIRST" };
+    }
+    const totalQty = poolLines.reduce((s, p) => s + p.qty, 0);
+    const sets = Math.floor(totalQty / minItems);
+    if (sets < 1) {
+      return { discounts: [], discountApplicationStrategy: "FIRST" };
+    }
+    let toDiscount = sets * minItems;
+    const sorted = [...poolLines].sort((a, b) => {
+      const pa = a.qty ? a.price / a.qty : 0;
+      const pb = b.qty ? b.price / b.qty : 0;
+      return pa - pb;
+    });
+    for (const p of sorted) {
+      if (toDiscount <= 0) break;
+      const q = Math.min(p.qty, toDiscount);
+      if (q > 0) {
+        targets.push({ cartLine: { id: p.line.id, quantity: q } });
+        toDiscount -= q;
+      }
+    }
+  } else {
+    const byHandle = new Map();
+    for (const p of poolLines) {
+      byHandle.set(p.handle, (byHandle.get(p.handle) || 0) + p.qty);
+    }
+    const needed = handles.length ? handles : productIds;
+    let packs = Infinity;
+    for (const h of needed) {
+      const q = byHandle.get(h) || 0;
+      if (q === 0) { packs = 0; break; }
+      if (q < packs) packs = q;
+    }
+    if (!packs || packs === Infinity || packs < 1) {
+      return { discounts: [], discountApplicationStrategy: "FIRST" };
+    }
+    for (const p of poolLines) {
+      const q = Math.min(p.qty, packs);
+      if (q > 0) {
+        targets.push({ cartLine: { id: p.line.id, quantity: q } });
+      }
+    }
+  }
+  if (!targets.length) {
+    return { discounts: [], discountApplicationStrategy: "FIRST" };
+  }
   return {
-    operations: [
+    discounts: [
       {
-        productDiscountsAdd: {
-          candidates: [
-            {
-              message: `Pack -${percentage}%`,
-              targets,
-              value: { percentage: { value: percentage } },
-            },
-          ],
-          selectionStrategy: "FIRST",
-        },
+        targets,
+        value: { percentage: { value: String(percentage) } },
+        message: bundleType === "mix_match" ? `Mix & Match -${percentage}%` : `Bundle -${percentage}%`,
       },
     ],
+    discountApplicationStrategy: "FIRST",
   };
-}
-
-// Fixed : la remise ne s'applique qu'au nombre de packs COMPLETS dans le panier.
-function fixedTargets(lines, productIds) {
-  const totals = new Map();
-  for (const l of lines) {
-    totals.set(l.productId, (totals.get(l.productId) || 0) + l.quantity);
-  }
-
-  let packs = Infinity;
-  for (const id of productIds) {
-    packs = Math.min(packs, totals.get(id) || 0);
-  }
-  if (!Number.isFinite(packs) || packs < 1) return [];
-
-  const targets = [];
-  for (const id of productIds) {
-    let remaining = packs;
-    for (const l of lines) {
-      if (l.productId !== id || remaining <= 0) continue;
-      const take = Math.min(l.quantity, remaining);
-      targets.push({ cartLine: { id: l.id, quantity: take } });
-      remaining -= take;
-    }
-  }
-  return targets;
-}
-
-// Mix & Match : remise sur des groupes de "minItems" articles pris dans la liste.
-function mixMatchTargets(lines, minItems) {
-  const n = Number(minItems);
-  if (!Number.isInteger(n) || n < 2) return [];
-
-  const totalUnits = lines.reduce((sum, l) => sum + l.quantity, 0);
-  let remaining = Math.floor(totalUnits / n) * n;
-  if (remaining < 1) return [];
-
-  const targets = [];
-  for (const l of lines) {
-    if (remaining <= 0) break;
-    const take = Math.min(l.quantity, remaining);
-    targets.push({ cartLine: { id: l.id, quantity: take } });
-    remaining -= take;
-  }
-  return targets;
-}
+};
