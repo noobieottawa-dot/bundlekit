@@ -1,128 +1,127 @@
-// @ts-check
-
 /**
- * @typedef {import("../generated/api").InputQuery} InputQuery
- * @typedef {import("../generated/api").FunctionResult} FunctionResult
+ * @typedef {import("../generated/api").CartInput} RunInput
+ * @typedef {import("../generated/api").CartLinesDiscountsGenerateRunResult} CartLinesDiscountsGenerateRunResult
  */
 
-export default /**
- * @param {InputQuery} input
- * @returns {FunctionResult}
- */
-(input) => {
-  const discountNode = input.discountNode;
-  if (!discountNode || !discountNode.metafield) {
-    return { discounts: [], discountApplicationStrategy: "FIRST" };
-  }
-  let config = {};
+const NO_DISCOUNT = { operations: [] };
+
+export function cartLinesDiscountsGenerateRun(input) {
+  const raw = input.discount?.metafield?.value;
+  if (!raw) return NO_DISCOUNT;
+  let config;
   try {
-    config = JSON.parse(discountNode.metafield.value || "{}");
+    config = JSON.parse(raw);
   } catch {
-    return { discounts: [], discountApplicationStrategy: "FIRST" };
+    return NO_DISCOUNT;
   }
-  const percentage = Number(config.percentage) || 0;
-  if (!percentage || percentage < 1 || percentage > 90) {
-    return { discounts: [], discountApplicationStrategy: "FIRST" };
-  }
-  const handles = Array.isArray(config.handles) ? config.handles : [];
-  const productIds = Array.isArray(config.productIds) ? config.productIds : [];
+  const { productIds, percentage } = config;
   const bundleType = config.bundleType === "mix_match" ? "mix_match" : "fixed";
-  const minItems = Number(config.minItems) || handles.length || productIds.length;
-  if (handles.length < 2 && productIds.length < 2) {
-    return { discounts: [], discountApplicationStrategy: "FIRST" };
-  }
-  const poolLines = [];
+  const valid =
+    Array.isArray(productIds) &&
+    productIds.length >= 2 &&
+    typeof percentage === "number" &&
+    percentage > 0 &&
+    percentage <= 100;
+  if (!valid) return NO_DISCOUNT;
+  const lines = [];
   for (const line of input.cart.lines) {
-    const prod = line.merchandise?.product;
-    const handle = prod?.handle || "";
-    const pid = prod?.id || "";
-    let inBundle = false;
-    if (handles.length && handle && handles.includes(handle)) inBundle = true;
-    if (productIds.length && pid && productIds.includes(pid)) inBundle = true;
-    if (inBundle) {
-      poolLines.push({ line, handle: handle || pid, qty: line.quantity, price: Number(line.cost?.totalAmount?.amount || 0) });
+    if (line.merchandise.__typename !== "ProductVariant") continue;
+    const productId = line.merchandise.product.id;
+    if (productIds.includes(productId)) {
+      lines.push({
+        id: line.id,
+        productId,
+        quantity: line.quantity,
+        price: Number(line.cost?.amountPerQuantity?.amount ?? 0),
+      });
     }
   }
-  if (!poolLines.length) {
-    return { discounts: [], discountApplicationStrategy: "FIRST" };
-  }
-  const targets = [];
-  if (bundleType === "mix_match") {
-    const byHandle = new Map();
-    for (const p of poolLines) {
-      if (!byHandle.has(p.handle)) byHandle.set(p.handle, []);
-      byHandle.get(p.handle).push(p);
-    }
-    const distinctList = [];
-    for (const [handle, lines] of byHandle) {
-      const qty = lines.reduce((s, l) => s + l.qty, 0);
-      const totalPrice = lines.reduce((s, l) => s + l.price, 0);
-      const unitPrice = qty ? totalPrice / qty : 0;
-      distinctList.push({ handle, lines, qty, unitPrice });
-    }
-    if (distinctList.length < minItems) {
-      return { discounts: [], discountApplicationStrategy: "FIRST" };
-    }
-    let packs = 0;
-    for (let p = 1; p <= 100; p++) {
-      let slots = 0;
-      for (const d of distinctList) slots += Math.min(d.qty, p);
-      if (slots >= p * minItems) packs = p;
-      else break;
-    }
-    if (packs < 1) {
-      return { discounts: [], discountApplicationStrategy: "FIRST" };
-    }
-    const sorted = [...distinctList].sort((a, b) => a.unitPrice - b.unitPrice);
-    let toDiscount = packs * minItems;
-    for (const d of sorted) {
-      if (toDiscount <= 0) break;
-      const q = Math.min(d.qty, packs, toDiscount);
-      if (q <= 0) continue;
-      let left = q;
-      for (const l of d.lines) {
-        if (left <= 0) break;
-        const take = Math.min(l.qty, left);
-        if (take > 0) {
-          targets.push({ cartLine: { id: l.line.id, quantity: take } });
-          left -= take;
-        }
-      }
-      toDiscount -= q;
-    }
-  } else {
-    const byHandle = new Map();
-    for (const p of poolLines) {
-      byHandle.set(p.handle, (byHandle.get(p.handle) || 0) + p.qty);
-    }
-    const needed = handles.length ? handles : productIds;
-    let packs = Infinity;
-    for (const h of needed) {
-      const q = byHandle.get(h) || 0;
-      if (q === 0) { packs = 0; break; }
-      if (q < packs) packs = q;
-    }
-    if (!packs || packs === Infinity || packs < 1) {
-      return { discounts: [], discountApplicationStrategy: "FIRST" };
-    }
-    for (const p of poolLines) {
-      const q = Math.min(p.qty, packs);
-      if (q > 0) {
-        targets.push({ cartLine: { id: p.line.id, quantity: q } });
-      }
-    }
-  }
-  if (!targets.length) {
-    return { discounts: [], discountApplicationStrategy: "FIRST" };
-  }
+  const targets =
+    bundleType === "mix_match"
+      ? mixMatchTargets(lines, config.minItems)
+      : fixedTargets(lines, productIds);
+  if (!targets.length) return NO_DISCOUNT;
   return {
-    discounts: [
+    operations: [
       {
-        targets,
-        value: { percentage: { value: String(percentage) } },
-        message: bundleType === "mix_match" ? `Mix & Match -${percentage}%` : `Bundle -${percentage}%`,
+        productDiscountsAdd: {
+          candidates: [
+            {
+              message: `Pack -${percentage}%`,
+              targets,
+              value: { percentage: { value: percentage } },
+            },
+          ],
+          selectionStrategy: "FIRST",
+        },
       },
     ],
-    discountApplicationStrategy: "FIRST",
   };
-};
+}
+
+function fixedTargets(lines, productIds) {
+  const totals = new Map();
+  for (const l of lines) {
+    totals.set(l.productId, (totals.get(l.productId) || 0) + l.quantity);
+  }
+  let packs = Infinity;
+  for (const id of productIds) {
+    packs = Math.min(packs, totals.get(id) || 0);
+  }
+  if (!Number.isFinite(packs) || packs < 1) return [];
+  const targets = [];
+  for (const id of productIds) {
+    let remaining = packs;
+    for (const l of lines) {
+      if (l.productId !== id || remaining <= 0) continue;
+      const take = Math.min(l.quantity, remaining);
+      targets.push({ cartLine: { id: l.id, quantity: take } });
+      remaining -= take;
+    }
+  }
+  return targets;
+}
+
+function mixMatchTargets(lines, minItems) {
+  const n = Number(minItems);
+  if (!Number.isInteger(n) || n < 2) return [];
+  const byProduct = new Map();
+  for (const l of lines) {
+    if (!byProduct.has(l.productId)) byProduct.set(l.productId, []);
+    byProduct.get(l.productId).push(l);
+  }
+  const groups = [];
+  for (const [productId, productLines] of byProduct) {
+    productLines.sort((a, b) => a.price - b.price);
+    groups.push({
+      productId,
+      lines: productLines,
+      quantity: productLines.reduce((sum, l) => sum + l.quantity, 0),
+      price: productLines[0].price,
+    });
+  }
+  if (groups.length < n) return [];
+  const totalUnits = groups.reduce((sum, g) => sum + g.quantity, 0);
+  let packs = 0;
+  for (let k = 1; k <= Math.floor(totalUnits / n); k++) {
+    const usable = groups.reduce((sum, g) => sum + Math.min(g.quantity, k), 0);
+    if (usable >= k * n) packs = k;
+    else break;
+  }
+  if (packs < 1) return [];
+  groups.sort((a, b) => a.price - b.price);
+  let remaining = packs * n;
+  const targets = [];
+  for (const g of groups) {
+    if (remaining <= 0) break;
+    let take = Math.min(g.quantity, packs, remaining);
+    remaining -= take;
+    for (const l of g.lines) {
+      if (take <= 0) break;
+      const q = Math.min(l.quantity, take);
+      targets.push({ cartLine: { id: l.id, quantity: q } });
+      take -= q;
+    }
+  }
+  return targets;
+}
