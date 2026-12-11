@@ -1,6 +1,5 @@
 import { authenticate } from "../shopify.server";
-import { useLoaderData, json } from "react-router";
-
+import { useLoaderData } from "react-router";
 
 export const loader = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
@@ -69,14 +68,14 @@ export const loader = async ({ request }) => {
     }
   });
 
-  return json({
+  return {
     totalRevenue: totalRevenue.toFixed(2),
     orderCount: orders.length,
     bestProduct,
     bestProductCount,
     bestPair,
     bestPairCount,
-  });
+  };
 };
 
 const cardStyle = {
