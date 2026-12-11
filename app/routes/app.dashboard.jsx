@@ -1,6 +1,6 @@
 import { authenticate } from "../shopify.server";
-import { useLoaderData } from "react-router";
-import { json } from "@remix-run/node";
+import { useLoaderData, json } from "react-router";
+
 
 export const loader = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
