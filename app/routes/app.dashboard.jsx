@@ -1,4 +1,4 @@
-import { authenticate } from "../【entity-shopify¦canonical_name=Shopify】.server";
+import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
