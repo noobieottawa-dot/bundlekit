@@ -24,7 +24,7 @@ api_version = "2026-07"
   compliance_topics = [ "shop/redact" ]
 
 [access_scopes]
-scopes = "read_products,write_products,write_discounts"
+scopes = "read_products,write_products,write_discounts,read_orders"
 
 [auth]
 redirect_urls = [ "https://bundlekit.onrender.com/api/auth" ]
