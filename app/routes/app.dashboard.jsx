@@ -31,7 +31,7 @@ function top(counts) {
 }
 
 export const loader = async ({ request }) => {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   try {
     // 1. The merchant's bundles
     const bundleData = await gql(
@@ -178,7 +178,7 @@ export const loader = async ({ request }) => {
       error instanceof Response
         ? `Shopify returned an error (${error.status}).`
         : error?.message || "Unable to load your orders.";
-    return { error: message };
+   return { error: message, scopes: session.scope || "none" };
   }
 };
 
@@ -200,6 +200,7 @@ export default function Dashboard() {
       <div style={{ maxWidth: 720, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
         <h1>Dashboard</h1>
         <p style={{ color: "#b42318" }}>Unable to load your data: {d.error}</p>
+        <p style={{ fontSize: 13, color: "#555" }}>Permissions granted to the app: {d.scopes}</p>
       </div>
     );
   }
