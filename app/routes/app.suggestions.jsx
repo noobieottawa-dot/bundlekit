@@ -2,7 +2,7 @@ import { useLoaderData, useFetcher } from "react-router";
 import { authenticate } from "../shopify.server";
 
 const WINDOW_DAYS = 60; // read_orders only gives the last 60 days
-const MIN_PAIR_ORDERS = 1; // a pair must be in at least this many orders (use 1 to test)
+const MIN_PAIR_ORDERS = 3; // a pair must be in at least this many orders (use 1 to test)
 const MAX_SUGGESTIONS = 3;
 const MAX_ORDER_PAGES = 3; // 3 x 100 orders
 
