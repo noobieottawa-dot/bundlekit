@@ -1,11 +1,9 @@
-import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 
 export async function loader({ request }) {
   const { admin } = await authenticate.admin(request);
 
-  // 1. On prend les commandes de ce mois-ci, comme le Dashboard
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
@@ -33,7 +31,6 @@ export async function loader({ request }) {
   const ordersJson = await ordersResponse.json();
   const orders = ordersJson.data.orders.edges.map((e) => e.node);
 
-  // 2. On compte les paires, comme le Dashboard
   const pairCounts = {};
   for (const order of orders) {
     const titles = order.lineItems.edges.map((e) => e.node.title);
@@ -55,11 +52,11 @@ export async function loader({ request }) {
     }
   }
 
-  return json({
+  return {
     bestPair,
     bestCount,
     totalOrders: orders.length,
-  });
+  };
 }
 
 export default function AiPage() {
