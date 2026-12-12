@@ -34,7 +34,7 @@
               {% if bundle_type == 'fixed' %}checked{% endif %}
             >
             {% if v.featured_image %}
-              <img src="{{ v.featured_image | image_url: width: 60 }}" alt="{{ v.title | escape }}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">
+              <img src="{{ v.featured_image | image_url: width: 60 }}" alt="{{ v.title | escape }}" width="48" height="48" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">
             {% endif %}
             <span style="flex:1;">
               <span style="display:block;font-weight:600;">{{ v.title }}</span>
