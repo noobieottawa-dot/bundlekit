@@ -1,168 +1,287 @@
 import { useLoaderData, useFetcher } from "react-router";
 import { authenticate } from "../shopify.server";
 
-async function runGraphQL(admin, query, variables = {}) {
-  const response = await admin.graphql(query, { variables });
-  const json = await response.json();
-  if (json.errors?.length) throw new Error(json.errors.map((e) => e.message).join(" "));
+const WINDOW_DAYS = 60; // read_orders only gives the last 60 days
+const MIN_PAIR_ORDERS = 3; // a pair must be in at least this many orders (use 1 to test)
+const MAX_SUGGESTIONS = 3;
+const MAX_ORDER_PAGES = 3; // 3 x 100 orders
+
+async function gql(admin, query, variables = {}) {
+  const res = await admin.graphql(query, { variables });
+  const json = await res.json();
+  if (json.errors?.length) {
+    throw new Error(json.errors.map((e) => e.message).join(" "));
+  }
   return json.data;
+}
+
+function parseJson(value, fallback) {
+  try {
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const pairKey = (a, b) => [a, b].sort().join("|");
+
+// Products already in a bundle (a product can only be in one bundle for now)
+async function getBundleProductIds(admin) {
+  const data = await gql(
+    admin,
+    `#graphql
+    query SuggestionBundles {
+      discountNodes(first: 100) {
+        nodes {
+          id
+          metafields(first: 20) { nodes { namespace key value } }
+          discount { ... on DiscountAutomaticApp { title } }
+        }
+      }
+    }`,
+  );
+  const ids = new Set();
+  for (const node of data.discountNodes.nodes) {
+    if (!node.id.includes("DiscountAutomaticNode")) continue;
+    if (!node.discount?.title) continue;
+    const mf = node.metafields.nodes.find(
+      (m) =>
+        m.key === "config" &&
+        (m.namespace === "$app:bundle" ||
+          m.namespace === "app:bundle" ||
+          m.namespace.endsWith("--bundle")),
+    );
+    const config = parseJson(mf?.value, {});
+    if (Array.isArray(config.productIds)) {
+      for (const id of config.productIds) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+async function getShopAndRefused(admin) {
+  const data = await gql(
+    admin,
+    `#graphql
+    query SuggestionShop {
+      shop {
+        id
+        refused: metafield(namespace: "$app:ai", key: "refused") { value }
+      }
+    }`,
+  );
+  return {
+    shopId: data.shop.id,
+    refused: parseJson(data.shop.refused?.value, []),
+  };
 }
 
 export async function loader({ request }) {
   const { admin } = await authenticate.admin(request);
+  const empty = {
+    error: null,
+    suggestions: [],
+    totalOrders: 0,
+    windowDays: WINDOW_DAYS,
+    minOrders: MIN_PAIR_ORDERS,
+  };
+  try {
+    const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
 
-  const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-
-  // 1. Commandes de ce mois-ci
-  const ordersData = await runGraphQL(
-    admin,
-    `#graphql
-    query getOrders($query: String!) {
-      orders(first: 100, query: $query) {
-        edges {
-          node {
-            lineItems(first: 20) {
-              edges { node { title } }
+    // 1. Recent orders, newest first
+    const orders = [];
+    let after = null;
+    for (let page = 0; page < MAX_ORDER_PAGES; page++) {
+      const data = await gql(
+        admin,
+        `#graphql
+        query SuggestionOrders($query: String!, $after: String) {
+          orders(first: 100, after: $after, query: $query, sortKey: CREATED_AT, reverse: true) {
+            pageInfo { hasNextPage endCursor }
+            nodes {
+              lineItems(first: 20) {
+                nodes { product { id title } }
+              }
             }
           }
+        }`,
+        { query: `created_at:>=${since}`, after },
+      );
+      orders.push(...data.orders.nodes);
+      if (!data.orders.pageInfo.hasNextPage) break;
+      after = data.orders.pageInfo.endCursor;
+    }
+
+    // 2. Existing bundles and refused suggestions
+    const bundleProductIds = await getBundleProductIds(admin);
+    let refused = [];
+    try {
+      refused = (await getShopAndRefused(admin)).refused;
+    } catch (e) {
+      console.error("Could not read refused suggestions:", e);
+    }
+
+    // 3. Count products and pairs (one point per order)
+    const productCounts = {};
+    const pairCounts = {};
+    for (const order of orders) {
+      const ids = new Set();
+      for (const line of order.lineItems.nodes) {
+        if (line.product?.id) ids.add(line.product.id);
+      }
+      const list = [...ids];
+      for (const id of list) productCounts[id] = (productCounts[id] || 0) + 1;
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const key = pairKey(list[i], list[j]);
+          pairCounts[key] = (pairCounts[key] || 0) + 1;
         }
       }
-    }`,
-    { query: `created_at:>=${monthStart}` }
-  );
-  const orders = ordersData.orders.edges.map((e) => e.node);
+    }
 
-  // 2. Packs qui existent déjà, comme dans Bundles
-  const bundlesData = await runGraphQL(
-    admin,
-    `#graphql
-    query ListBundles {
-      discountNodes(first: 50) {
-        nodes {
-          id
-          metafields(first: 20) {
-            nodes { namespace key value }
+    // 4. Candidate pairs
+    const candidates = [];
+    for (const [key, count] of Object.entries(pairCounts)) {
+      if (count < MIN_PAIR_ORDERS) continue;
+      if (refused.includes(key)) continue;
+      const [a, b] = key.split("|");
+      if (bundleProductIds.has(a) || bundleProductIds.has(b)) continue;
+      const baseId = productCounts[a] <= productCounts[b] ? a : b;
+      const base = productCounts[baseId];
+      candidates.push({ key, ids: [a, b], count, base, baseId, share: count / base });
+    }
+    candidates.sort((x, y) => y.share - x.share || y.count - x.count);
+    const top = candidates.slice(0, 12);
+
+    // 5. Keep only products that can really be sold
+    let suggestions = [];
+    if (top.length) {
+      const ids = [...new Set(top.flatMap((c) => c.ids))];
+      const data = await gql(
+        admin,
+        `#graphql
+        query SuggestionProducts($ids: [ID!]!) {
+          nodes(ids: $ids) {
+            ... on Product {
+              id
+              title
+              status
+              isGiftCard
+              tracksInventory
+              totalInventory
+            }
           }
-          discount {
-            ... on DiscountAutomaticApp { title }
-          }
-        }
-      }
-    }`
-  );
-  const existingPairs = new Set();
-  for (const node of bundlesData?.discountNodes?.nodes || []) {
-    if (!node.id.includes("DiscountAutomaticNode")) continue;
-    const mf = (node.metafields?.nodes || []).find((m) => m.key === "config");
-    let config = {};
-    try { config = mf?.value ? JSON.parse(mf.value) : {}; } catch { config = {}; }
-    const ids = Array.isArray(config.productIds) ? config.productIds : [];
-    // On va résoudre les IDs en titres plus bas, pour l'instant on stocke les IDs
-    // On stocke aussi les titres via products query
-    if (ids.length) {
-      // On garde les IDs pour comparer après
-      existingPairs.add("IDS:" + [...ids].sort().join(","));
+        }`,
+        { ids },
+      );
+      const byId = {};
+      for (const p of data.nodes) if (p?.id) byId[p.id] = p;
+      const sellable = (p) =>
+        p &&
+        p.status === "ACTIVE" &&
+        !p.isGiftCard &&
+        !(p.tracksInventory && p.totalInventory <= 0);
+      suggestions = top
+        .filter((c) => c.ids.every((id) => sellable(byId[id])))
+        .slice(0, MAX_SUGGESTIONS)
+        .map((c) => ({
+          key: c.key,
+          ids: c.ids,
+          titles: c.ids.map((id) => byId[id].title),
+          count: c.count,
+          base: c.base,
+          baseTitle: byId[c.baseId].title,
+        }));
     }
-  }
 
-  // 3. On récupère tous les produits pour convertir titre -> id / handle
-  const productsData = await runGraphQL(
-    admin,
-    `#graphql
-    query getAllProducts {
-      products(first: 100) {
-        edges { node { id title handle } }
-      }
-    }`
-  );
-  const allProducts = productsData.products.edges.map((e) => e.node);
-  const byTitle = {};
-  const byId = {};
-  for (const p of allProducts) {
-    byTitle[p.title] = p;
-    byId[p.id] = p;
+    return { ...empty, suggestions, totalOrders: orders.length };
+  } catch (error) {
+    console.error("Suggestions loader error:", error);
+    return { ...empty, error: error?.message || "Unable to load your orders." };
   }
-
-  // 4. On convertit les paires existantes IDs -> titres
-  const existingTitlePairs = new Set();
-  for (const node of bundlesData?.discountNodes?.nodes || []) {
-    if (!node.id.includes("DiscountAutomaticNode")) continue;
-    const mf = (node.metafields?.nodes || []).find((m) => m.key === "config");
-    let config = {};
-    try { config = mf?.value ? JSON.parse(mf.value) : {}; } catch { config = {}; }
-    const ids = Array.isArray(config.productIds) ? config.productIds : [];
-    const titles = ids.map((id) => byId[id]?.title).filter(Boolean);
-    for (let i = 0; i < titles.length; i++) {
-      for (let j = i + 1; j < titles.length; j++) {
-        existingTitlePairs.add([titles[i], titles[j]].sort().join(" + "));
-      }
-    }
-  }
-
-  // 5. On compte les paires dans les commandes
-  const pairCounts = {};
-  for (const order of orders) {
-    const titles = order.lineItems.edges.map((e) => e.node.title);
-    const unique = [...new Set(titles)];
-    for (let i = 0; i < unique.length; i++) {
-      for (let j = i + 1; j < unique.length; j++) {
-        const key = [unique[i], unique[j]].sort().join(" + ");
-        pairCounts[key] = (pairCounts[key] || 0) + 1;
-      }
-    }
-  }
-
-  // 6. Meilleure paire QUI N'EXISTE PAS ENCORE
-  let bestPair = null;
-  let bestCount = 0;
-  const sorted = Object.entries(pairCounts).sort((a, b) => b[1] - a[1]);
-  for (const [key, count] of sorted) {
-    if (!existingTitlePairs.has(key)) {
-      bestPair = key;
-      bestCount = count;
-      break;
-    }
-  }
-
-  let bestProducts = [];
-  if (bestPair) {
-    const titles = bestPair.split(" + ");
-    bestProducts = titles.map((t) => byTitle[t]).filter(Boolean);
-  }
-
-  return {
-    bestPair,
-    bestCount,
-    totalOrders: orders.length,
-    bestProducts,
-  };
 }
 
 export async function action({ request }) {
   const { admin } = await authenticate.admin(request);
   const form = await request.formData();
   const intent = String(form.get("intent") || "");
-  const pair = String(form.get("pair") || "");
+  const ids = parseJson(String(form.get("ids") || "[]"), []);
+
+  const valid =
+    Array.isArray(ids) &&
+    ids.length === 2 &&
+    ids.every((id) => typeof id === "string" && id.startsWith("gid://shopify/Product/"));
+  if (!valid) return { ok: false, message: "Invalid suggestion." };
+  const key = pairKey(ids[0], ids[1]);
 
   if (intent === "refuse") {
-    return { ok: true, message: "Proposition refusée. Aucun pack créé." };
+    try {
+      const { shopId, refused } = await getShopAndRefused(admin);
+      const next = [...new Set([...refused, key])].slice(-200);
+      const data = await gql(
+        admin,
+        `#graphql
+        mutation SaveRefused($metafields: [MetafieldsSetInput!]!) {
+          metafieldsSet(metafields: $metafields) {
+            userErrors { field message }
+          }
+        }`,
+        {
+          metafields: [
+            {
+              ownerId: shopId,
+              namespace: "$app:ai",
+              key: "refused",
+              type: "json",
+              value: JSON.stringify(next),
+            },
+          ],
+        },
+      );
+      const errors = data.metafieldsSet.userErrors || [];
+      if (errors.length) {
+        return { ok: false, message: "Could not save your choice: " + errors.map((e) => e.message).join(" ") };
+      }
+      return { ok: true, message: "Suggestion dismissed. It will not be shown again." };
+    } catch (e) {
+      console.error("Refuse error:", e);
+      return { ok: false, message: "Could not save your choice." };
+    }
   }
 
-  if (intent === "accept" && pair) {
+  if (intent === "accept") {
+    const percentage = Number(form.get("percentage"));
+    if (!Number.isFinite(percentage) || percentage < 1 || percentage > 90) {
+      return { ok: false, message: "The discount must be between 1 and 90%." };
+    }
     try {
-      let products = [];
-      try { products = JSON.parse(String(form.get("products") || "[]")); } catch { products = []; }
-      if (products.length < 2) return { ok: false, message: "Impossible de trouver les 2 produits pour créer le pack." };
+      // Re-check everything on the server
+      const data = await gql(
+        admin,
+        `#graphql
+        query AcceptProducts($ids: [ID!]!) {
+          nodes(ids: $ids) {
+            ... on Product { id title handle status }
+          }
+        }`,
+        { ids },
+      );
+      const products = ids.map((id) => data.nodes.find((n) => n?.id === id));
+      if (products.some((p) => !p || p.status !== "ACTIVE")) {
+        return { ok: false, message: "One of these products is no longer active." };
+      }
+      const bundleProductIds = await getBundleProductIds(admin);
+      if (ids.some((id) => bundleProductIds.has(id))) {
+        return { ok: false, message: "One of these products is already in a bundle." };
+      }
 
-      const productIds = products.map((p) => p.id);
       const handles = products.map((p) => p.handle);
-      const percentage = 10;
-      const title = `AI - ${pair}`;
-      const config = { productIds, percentage, bundleType: "fixed", minItems: productIds.length };
+      const title = `Suggested - ${products.map((p) => p.title).join(" + ")}`;
+      const config = { productIds: ids, percentage, bundleType: "fixed", minItems: ids.length };
 
-      // 1. Créer le vrai pack Bundlekit, comme dans Bundles
-      const createData = await runGraphQL(
+      const createData = await gql(
         admin,
         `#graphql
         mutation CreateBundle($automaticAppDiscount: DiscountAutomaticAppInput!) {
@@ -178,20 +297,21 @@ export async function action({ request }) {
             startsAt: new Date().toISOString(),
             discountClasses: ["PRODUCT"],
             combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
-            metafields: [{ namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(config) }],
+            metafields: [
+              { namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(config) },
+            ],
           },
-        }
+        },
       );
-      const createResult = createData.discountAutomaticAppCreate;
-      if (createResult.userErrors?.length) {
-        return { ok: false, message: "Erreur : " + createResult.userErrors.map((e) => e.message).join(" ") };
+      const created = createData.discountAutomaticAppCreate;
+      if (created.userErrors?.length) {
+        return { ok: false, message: created.userErrors.map((e) => e.message).join(" ") };
       }
-      if (!createResult.automaticAppDiscount) {
-        return { ok: false, message: "Shopify n'a pas pu créer le pack." };
+      if (!created.automaticAppDiscount) {
+        return { ok: false, message: "Shopify could not create the bundle." };
       }
 
-      // 2. Mettre le config sur chaque produit, comme dans Bundles
-      const metaData = await runGraphQL(
+      const metaData = await gql(
         admin,
         `#graphql
         mutation SetBundleConfig($metafields: [MetafieldsSetInput!]!) {
@@ -200,82 +320,111 @@ export async function action({ request }) {
           }
         }`,
         {
-          metafields: productIds.map((ownerId) => ({
+          metafields: ids.map((ownerId) => ({
             ownerId,
             namespace: "bundlekit",
             key: "config",
             type: "json",
             value: JSON.stringify({ percentage, handles, bundleType: "fixed", minItems: handles.length }),
           })),
-        }
+        },
       );
       const metaErrors = metaData.metafieldsSet.userErrors || [];
       if (metaErrors.length) {
-        return { ok: false, message: "Pack créé, mais produit non mis à jour : " + metaErrors.map((e) => e.message).join(" ") };
+        // Undo the discount so nothing is left half-created
+        try {
+          await gql(
+            admin,
+            `#graphql
+            mutation RollbackBundle($id: ID!) {
+              discountAutomaticDelete(id: $id) { userErrors { message } }
+            }`,
+            { id: created.automaticAppDiscount.discountId },
+          );
+        } catch (e) {
+          console.error("Rollback failed:", e);
+        }
+        return {
+          ok: false,
+          message: "The bundle could not be completed, so nothing was created: " + metaErrors.map((e) => e.message).join(" "),
+        };
       }
 
-      return { ok: true, message: `Pack Fixed créé : ${title} à 10%. Va dans Bundles pour le voir, et sur ta page produit.` };
+      return { ok: true, message: `Bundle created: ${title} (${percentage}% off). You can see it in Bundles.` };
     } catch (e) {
-      console.error("AI accept error:", e);
-      return { ok: false, message: "Erreur : " + (e.message || "Impossible de créer le pack.") };
+      console.error("Accept error:", e);
+      return { ok: false, message: "Something went wrong. Please try again." };
     }
   }
 
-  return { ok: false, message: "Aucune action." };
+  return { ok: false, message: "No action." };
 }
 
-export default function AiPage() {
-  const { bestPair, bestCount, totalOrders, bestProducts } = useLoaderData();
+export default function Suggestions() {
+  const { error, suggestions, totalOrders, windowDays, minOrders } = useLoaderData();
   const fetcher = useFetcher();
+  const busy = fetcher.state !== "idle";
   const result = fetcher.data;
 
   return (
-    <div style={{ padding: "20px", maxWidth: "700px" }}>
-      <h1>AI Suggestions</h1>
-      <p style={{ color: "#666" }}>AI proposes only. It never creates a pack alone. You decide.</p>
+    <div style={{ padding: 20, maxWidth: 700, fontFamily: "sans-serif" }}>
+      <h1>Bundle suggestions</h1>
+      <p style={{ color: "#666" }}>
+        Suggestions are based on your orders of the last {windowDays} days. Nothing is created until you accept.
+      </p>
 
-      <div style={{ marginTop: "20px", border: "1px solid #ddd", borderRadius: "12px", padding: "16px", background: "#fff" }}>
-        {bestPair ? (
-          <>
-            <h2 style={{ margin: "0 0 8px 0" }}>Proposed pack : {bestPair}</h2>
-            <p style={{ margin: "0 0 8px 0" }}><b>Proposed discount : 10% - Fixed bundle</b></p>
-            <p style={{ margin: "0 0 8px 0", color: "#555" }}>
-              Why ? These 2 products were bought together {bestCount} time{bestCount > 1 ? "s" : ""} this month, in {totalOrders} order{totalOrders > 1 ? "s" : ""}, and this pair is not in an existing pack yet.
-            </p>
-            <p style={{ margin: "0 0 12px 0", color: "#b00020" }}>
-              What does not work : Check your packs with 0 sales this month.
-            </p>
+      {result?.message && (
+        <p style={{ background: result.ok ? "#e6f4ea" : "#fdecea", padding: 10, borderRadius: 8 }}>
+          {result.message}
+        </p>
+      )}
 
-            {result?.message && (
-              <p style={{ background: result.ok ? "#e6f4ea" : "#fdecea", padding: "10px", borderRadius: "8px" }}>
-                {result.message}
-              </p>
-            )}
+      {error && <p style={{ color: "#b42318" }}>Unable to load your data: {error}</p>}
 
-            <fetcher.Form method="post" style={{ display: "flex", gap: "10px" }}>
-              <input type="hidden" name="pair" value={bestPair} />
-              <input type="hidden" name="products" value={JSON.stringify(bestProducts)} />
-              <button type="submit" name="intent" value="accept" style={{ background: "#008060", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "8px", cursor: "pointer" }}>
-                Accept
-              </button>
-              <button type="submit" name="intent" value="refuse" style={{ background: "#f0f0f0", color: "#000", border: "none", padding: "10px 16px", borderRadius: "8px", cursor: "pointer" }}>
-                Refuse
-              </button>
-            </fetcher.Form>
-            <p style={{ marginTop: "10px", fontSize: "12px", color: "#888" }}>
-              Accept creates a real Fixed Bundlekit pack. Refuse creates nothing.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 style={{ margin: "0 0 8px 0" }}>No new suggestion</h2>
-            <p style={{ margin: 0, color: "#555" }}>
-              All pairs bought this month are already in an existing pack, or no pair found. Make a new order with a new pair, then refresh.
-            </p>
-            {result?.message && <p style={{ marginTop: "10px" }}>{result.message}</p>}
-          </>
-        )}
-      </div>
+      {!error && suggestions.length === 0 && (
+        <div style={{ border: "1px solid #ddd", borderRadius: 12, padding: 16, background: "#fff" }}>
+          <h2 style={{ margin: "0 0 8px 0" }}>No suggestion yet</h2>
+          <p style={{ margin: 0, color: "#555" }}>
+            Bundlekit needs at least {minOrders} orders containing the same two products (not already in a bundle).
+            {" "}Orders analysed: {totalOrders}.
+          </p>
+        </div>
+      )}
+
+      {suggestions.map((s) => (
+        <div key={s.key} style={{ marginTop: 16, border: "1px solid #ddd", borderRadius: 12, padding: 16, background: "#fff" }}>
+          <h2 style={{ margin: "0 0 8px 0" }}>{s.titles.join(" + ")}</h2>
+          <p style={{ margin: "0 0 12px 0", color: "#555" }}>
+            Bought together in {s.count} of your last {totalOrders} orders, which is{" "}
+            {Math.round((s.count / s.base) * 100)}% of the orders containing &ldquo;{s.baseTitle}&rdquo;.
+          </p>
+          <fetcher.Form method="post" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <input type="hidden" name="ids" value={JSON.stringify(s.ids)} />
+            <label style={{ fontSize: 14 }}>
+              Discount (%){" "}
+              <input name="percentage" type="number" min="1" max="90" defaultValue="10" style={{ width: 70 }} />
+            </label>
+            <button
+              type="submit"
+              name="intent"
+              value="accept"
+              disabled={busy}
+              style={{ background: "#008060", color: "#fff", border: "none", padding: "10px 16px", borderRadius: 8, cursor: "pointer" }}
+            >
+              Accept
+            </button>
+            <button
+              type="submit"
+              name="intent"
+              value="refuse"
+              disabled={busy}
+              style={{ background: "#f0f0f0", color: "#000", border: "none", padding: "10px 16px", borderRadius: 8, cursor: "pointer" }}
+            >
+              Refuse
+            </button>
+          </fetcher.Form>
+        </div>
+      ))}
     </div>
   );
 }
