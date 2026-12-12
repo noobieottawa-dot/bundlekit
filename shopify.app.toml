@@ -28,3 +28,6 @@ scopes = "read_products,write_products,write_discounts,read_orders"
 
 [auth]
 redirect_urls = [ "https://bundlekit.onrender.com/api/auth" ]
+
+[network_access]
+allowed_sources = []
