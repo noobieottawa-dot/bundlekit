@@ -26,6 +26,14 @@ function parseJson(value, fallback) {
 
 const pairKey = (a, b) => [a, b].sort().join("|");
 
+function weightToLb(weight, weightUnit) {
+  if (typeof weight !== "number") return 0;
+  if (weightUnit === "KILOGRAMS") return weight * 2.20462;
+  if (weightUnit === "GRAMS") return weight / 453.592;
+  if (weightUnit === "OUNCES") return weight / 16;
+  return weight; // POUNDS
+}
+
 // Products already in a bundle (a product can only be in one bundle for now)
 async function getBundleProductIds(admin) {
   const data = await gql(
@@ -198,6 +206,12 @@ export async function loader({ request }) {
               isGiftCard
               tracksInventory
               totalInventory
+              variants(first: 1) {
+                nodes {
+                  weight
+                  weightUnit
+                }
+              }
             }
           }
         }`,
@@ -213,14 +227,23 @@ export async function loader({ request }) {
       suggestions = top
         .filter((c) => c.ids.every((id) => sellable(byId[id])))
         .slice(0, MAX_SUGGESTIONS)
-        .map((c) => ({
-          key: c.key,
-          ids: c.ids,
-          titles: c.ids.map((id) => byId[id].title),
-          count: c.count,
-          base: c.base,
-          baseTitle: byId[c.baseId].title,
-        }));
+        .map((c) => {
+          const weights = c.ids.map((id) => {
+            const v = byId[id]?.variants?.nodes?.[0];
+            return weightToLb(v?.weight, v?.weightUnit);
+          });
+          const totalWeightLb = weights.reduce((sum, w) => sum + (Number(w) || 0), 0);
+          return {
+            key: c.key,
+            ids: c.ids,
+            titles: c.ids.map((id) => byId[id].title),
+            count: c.count,
+            base: c.base,
+            baseTitle: byId[c.baseId].title,
+            weights,
+            totalWeightLb,
+          };
+        });
     }
 
     // 6. Dismissed pairs, shown at the bottom of the page (never blocks the page)
@@ -473,9 +496,14 @@ export default function Suggestions() {
       {suggestions.map((s) => (
         <div key={s.key} style={{ marginTop: 16, border: "1px solid #ddd", borderRadius: 12, padding: 16, background: "#fff" }}>
           <h2 style={{ margin: "0 0 8px 0" }}>{s.titles.join(" + ")}</h2>
-          <p style={{ margin: "0 0 12px 0", color: "#555" }}>
+          <p style={{ margin: "0 0 6px 0", color: "#555" }}>
             Bought together in {s.count} of your last {totalOrders} orders, which is{" "}
             {Math.round((s.count / s.base) * 100)}% of the orders containing &ldquo;{s.baseTitle}&rdquo;.
+          </p>
+          <p style={{ margin: "0 0 12px 0", fontSize: 14, color: (Number(s.totalWeightLb) || 0) === 0 ? "#b42318" : "#1a7f37" }}>
+            {(Number(s.totalWeightLb) || 0) === 0
+              ? "Total weight: 0.0 lb - Check product weights in Shopify > Products > Shipping"
+              : `Total weight: ${Number(s.totalWeightLb).toFixed(1)} lb`}
           </p>
           <fetcher.Form method="post" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <input type="hidden" name="ids" value={JSON.stringify(s.ids)} />
