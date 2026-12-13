@@ -208,8 +208,11 @@ export async function loader({ request }) {
               totalInventory
               variants(first: 1) {
                 nodes {
-                  weight
-                  weightUnit
+                  inventoryItem {
+                    measurement {
+                      weight { value unit }
+                    }
+                  }
                 }
               }
             }
@@ -229,8 +232,8 @@ export async function loader({ request }) {
         .slice(0, MAX_SUGGESTIONS)
         .map((c) => {
           const weights = c.ids.map((id) => {
-            const v = byId[id]?.variants?.nodes?.[0];
-            return weightToLb(v?.weight, v?.weightUnit);
+            const wObj = byId[id]?.variants?.nodes?.[0]?.inventoryItem?.measurement?.weight;
+            return weightToLb(wObj?.value, wObj?.unit);
           });
           const totalWeightLb = weights.reduce((sum, w) => sum + (Number(w) || 0), 0);
           return {
