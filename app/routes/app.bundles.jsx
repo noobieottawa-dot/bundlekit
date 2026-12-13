@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
@@ -175,6 +176,62 @@ export const action = async ({ request }) => {
       return { success: true, message: updated + " bundle(s) updated to " + percentage + "%." };
     } catch (e) {
       return { error: e.message || "Bulk update failed." };
+    }
+  }
+
+
+  if (intent === "bulk_delete") {
+    let ids = [];
+    try { ids = JSON.parse(String(form.get("ids") || "[]")); } catch { ids = []; }
+    if (!ids.length) return { error: "Select at least 1 bundle." };
+    try {
+      const data = await runGraphQL(admin, `#graphql
+        query BulkDeleteBundles {
+          discountNodes(first: 50) {
+            nodes {
+              id
+              metafields(first: 20) { nodes { namespace key value } }
+            }
+          }
+        }`);
+      let deleted = 0;
+      let allProductIds = [];
+      for (const node of data?.discountNodes?.nodes || []) {
+        if (!ids.includes(node.id)) continue;
+        if (!node.id.includes("DiscountAutomaticNode")) continue;
+        const mf = (node.metafields?.nodes || []).find((m) => m.key === "config" && (m.namespace === "$app:bundle" || m.namespace === "app:bundle" || m.namespace.endsWith("--bundle")));
+        const config = parseConfig(mf?.value);
+        const productIds = Array.isArray(config.productIds) ? config.productIds : [];
+        const del = await runGraphQL(admin, `#graphql
+          mutation BulkDelete($id: ID!) {
+            discountAutomaticDelete(id: $id) {
+              deletedAutomaticDiscountId
+              userErrors { field message }
+            }
+          }`, { id: node.id });
+        if (del.discountAutomaticDelete?.userErrors?.length) continue;
+        if (!del.discountAutomaticDelete?.deletedAutomaticDiscountId) continue;
+        allProductIds.push(...productIds);
+        deleted++;
+      }
+      const uniqueProductIds = [...new Set(allProductIds)];
+      if (uniqueProductIds.length) {
+        await runGraphQL(admin, `#graphql
+          mutation BulkDeleteMeta($metafields: [MetafieldsSetInput!]!) {
+            metafieldsSet(metafields: $metafields) { userErrors { field message } }
+          }`, {
+          metafields: uniqueProductIds.map((ownerId) => ({
+            ownerId,
+            namespace: "bundlekit",
+            key: "config",
+            type: "json",
+            value: JSON.stringify({ percentage: 0, handles: [] }),
+          })),
+        });
+      }
+      return { success: true, message: deleted + " bundle(s) deleted." };
+    } catch (e) {
+      return { error: e.message || "Bulk delete failed." };
     }
   }
 
@@ -464,6 +521,11 @@ export default function Bundles() {
             <input type="hidden" name="percentage" value={bulkPercentage} />
             <button type="submit" disabled={busy}>Apply to selected</button>
           </fetcher.Form>
+          <fetcher.Form method="post" style={{ marginTop: 8 }}>
+            <input type="hidden" name="intent" value="bulk_delete" />
+            <input type="hidden" name="ids" value={JSON.stringify(selected)} />
+            <button type="submit" disabled={busy} onClick={(e) => { if (!confirm("Delete selected bundles?")) e.preventDefault(); }}>Delete selected</button>
+          </fetcher.Form>
         </div>
       )}
       {loaderError && <p style={{ color: "#b42318" }}>Unable to load bundles: {loaderError}</p>}
@@ -542,3 +604,4 @@ export default function Bundles() {
     </div>
   );
 }
+
