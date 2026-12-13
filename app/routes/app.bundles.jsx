@@ -113,11 +113,12 @@ export const action = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
   const form = await request.formData();
   const intent = String(form.get("intent") || "create");
-    if (intent === "bulk_update") {
+
+  if (intent === "bulk_update") {
     let ids = [];
     try { ids = JSON.parse(String(form.get("ids") || "[]")); } catch { ids = []; }
     const percentage = Number(form.get("percentage"));
-    if (!ids.length) return { error: "Coche au moins 1 pack." };
+    if (!ids.length) return { error: "Select at least 1 bundle." };
     if (!Number.isFinite(percentage) || percentage < 1 || percentage > 90) {
       return { error: "The discount must be between 1 and 90%." };
     }
@@ -171,7 +172,7 @@ export const action = async ({ request }) => {
         });
         updated++;
       }
-      return { success: true, message: updated + " pack(s) mis à jour à " + percentage + "%." };
+      return { success: true, message: updated + " bundle(s) updated to " + percentage + "%." };
     } catch (e) {
       return { error: e.message || "Bulk update failed." };
     }
@@ -199,7 +200,7 @@ export const action = async ({ request }) => {
         return { error: result.userErrors.map((e) => e.message).join(" ") };
       }
       if (!result.deletedAutomaticDiscountId) {
-        return { error: "【entity-Shopify¦canonical_name=Shopify】 did not confirm the deletion." };
+        return { error: "Shopify did not confirm the deletion." };
       }
       if (productIds.length) {
         const clearData = await runGraphQL(
@@ -387,26 +388,25 @@ export default function Bundles() {
   const [selected, setSelected] = useState([]);
   const [bulkPercentage, setBulkPercentage] = useState(10);
   function toggleOne(id) {
-  if (selected.includes(id)) {
-    setSelected(selected.filter((x) => x !== id));
-  } else {
-    setSelected([...selected, id]);
+    if (selected.includes(id)) {
+      setSelected(selected.filter((x) => x !== id));
+    } else {
+      setSelected([...selected, id]);
+    }
   }
-}
-
-function toggleAll() {
-  if (selected.length === bundles.length) {
-    setSelected([]);
-  } else {
-    setSelected(bundles.map((b) => b.id));
+  function toggleAll() {
+    if (selected.length === bundles.length) {
+      setSelected([]);
+    } else {
+      setSelected(bundles.map((b) => b.id));
+    }
   }
-}
   const busy = fetcher.state !== "idle";
 
   useEffect(() => {
     if (fetcher.data?.success && fetcher.state === "idle") {
       setEditTitle("");
-        setSelected([]);
+      setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
       setMinItems(3);
@@ -417,13 +417,13 @@ function toggleAll() {
   }, [fetcher.data, fetcher.state]);
 
   async function pickProducts() {
-    const selected = await window.shopify.resourcePicker({
+    const picked = await window.shopify.resourcePicker({
       type: "product",
       multiple: 30,
       action: "select",
     });
-    if (selected) {
-      setProducts(selected.map((p) => ({ id: p.id, title: p.title, handle: p.handle })));
+    if (picked) {
+      setProducts(picked.map((p) => ({ id: p.id, title: p.title, handle: p.handle })));
     }
   }
 
@@ -452,20 +452,20 @@ function toggleAll() {
     <div style={{ maxWidth: 640, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
       <h1>My bundles</h1>
       {selected.length > 0 && (
-  <div style={{ border: "1px solid #008060", borderRadius: 8, padding: 12, marginBottom: 12, background: "#f0fff8" }}>
-    <p style={{ margin: "0 0 8px 0" }}>{selected.length} pack(s) coché(s)</p>
-    <label>
-      Nouveau %{" "}
-      <input type="number" min="1" max="90" value={bulkPercentage} onChange={(e) => setBulkPercentage(e.target.value)} style={{ width: 70 }} />
-    </label>
-        <fetcher.Form method="post" style={{ marginTop: 8, display: "flex", gap: 8 }}>
-      <input type="hidden" name="intent" value="bulk_update" />
-      <input type="hidden" name="ids" value={JSON.stringify(selected)} />
-      <input type="hidden" name="percentage" value={bulkPercentage} />
-      <button type="submit" disabled={busy}>Appliquer à tous les cochés</button>
-    </fetcher.Form>
-  </div>
-)}
+        <div style={{ border: "1px solid #008060", borderRadius: 8, padding: 12, marginBottom: 12, background: "#f0fff8" }}>
+          <p style={{ margin: "0 0 8px 0" }}>{selected.length} bundle(s) selected</p>
+          <label>
+            New %{" "}
+            <input type="number" min="1" max="90" value={bulkPercentage} onChange={(e) => setBulkPercentage(e.target.value)} style={{ width: 70 }} />
+          </label>
+          <fetcher.Form method="post" style={{ marginTop: 8, display: "flex", gap: 8 }}>
+            <input type="hidden" name="intent" value="bulk_update" />
+            <input type="hidden" name="ids" value={JSON.stringify(selected)} />
+            <input type="hidden" name="percentage" value={bulkPercentage} />
+            <button type="submit" disabled={busy}>Apply to selected</button>
+          </fetcher.Form>
+        </div>
+      )}
       {loaderError && <p style={{ color: "#b42318" }}>Unable to load bundles: {loaderError}</p>}
       {bundles.length === 0 && <p>No bundle yet. Create your first one below.</p>}
       {bundles.map((b) => (
