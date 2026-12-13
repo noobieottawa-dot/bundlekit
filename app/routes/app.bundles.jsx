@@ -322,6 +322,7 @@ export default function Bundles() {
   const [editDiscountId, setEditDiscountId] = useState("");
   const [oldProductIds, setOldProductIds] = useState([]);
   const [selected, setSelected] = useState([]);
+  const [bulkPercentage, setBulkPercentage] = useState(10);
   function toggleOne(id) {
   if (selected.includes(id)) {
     setSelected(selected.filter((x) => x !== id));
@@ -386,6 +387,15 @@ function toggleAll() {
   return (
     <div style={{ maxWidth: 640, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
       <h1>My bundles</h1>
+      {selected.length > 0 && (
+  <div style={{ border: "1px solid #008060", borderRadius: 8, padding: 12, marginBottom: 12, background: "#f0fff8" }}>
+    <p style={{ margin: "0 0 8px 0" }}>{selected.length} pack(s) coché(s)</p>
+    <label>
+      Nouveau %{" "}
+      <input type="number" min="1" max="90" value={bulkPercentage} onChange={(e) => setBulkPercentage(e.target.value)} style={{ width: 70 }} />
+    </label>
+  </div>
+)}
       {loaderError && <p style={{ color: "#b42318" }}>Unable to load bundles: {loaderError}</p>}
       {bundles.length === 0 && <p>No bundle yet. Create your first one below.</p>}
       {bundles.map((b) => (
