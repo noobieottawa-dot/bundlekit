@@ -321,6 +321,22 @@ export default function Bundles() {
   const [minItems, setMinItems] = useState(3);
   const [editDiscountId, setEditDiscountId] = useState("");
   const [oldProductIds, setOldProductIds] = useState([]);
+  const [selected, setSelected] = useState([]);
+  function toggleOne(id) {
+  if (selected.includes(id)) {
+    setSelected(selected.filter((x) => x !== id));
+  } else {
+    setSelected([...selected, id]);
+  }
+}
+
+function toggleAll() {
+  if (selected.length === bundles.length) {
+    setSelected([]);
+  } else {
+    setSelected(bundles.map((b) => b.id));
+  }
+}
   const busy = fetcher.state !== "idle";
 
   useEffect(() => {
@@ -374,6 +390,7 @@ export default function Bundles() {
       {bundles.length === 0 && <p>No bundle yet. Create your first one below.</p>}
       {bundles.map((b) => (
         <div key={b.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+          <input type="checkbox" checked={selected.includes(b.id)} onChange={() => toggleOne(b.id)} />
           <strong>{b.title}</strong>
           <p style={{ margin: "6px 0" }}>
             {b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
