@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
@@ -88,6 +87,12 @@ export const loader = async ({ request }) => {
               id
               title
               handle
+              variants(first: 1) {
+                nodes {
+                  weight
+                  weightUnit
+                }
+              }
             }
           }
         }`,
@@ -95,14 +100,24 @@ export const loader = async ({ request }) => {
       );
       for (const product of productData?.nodes || []) {
         if (product) {
-          productMap[product.id] = { id: product.id, title: product.title, handle: product.handle };
+          const v = product.variants?.nodes?.[0];
+          let weightLb = 0;
+          if (v && typeof v.weight === "number") {
+            if (v.weightUnit === "KILOGRAMS") weightLb = v.weight * 2.20462;
+            else if (v.weightUnit === "GRAMS") weightLb = v.weight / 453.592;
+            else if (v.weightUnit === "OUNCES") weightLb = v.weight / 16;
+            else weightLb = v.weight; // POUNDS
+          }
+          productMap[product.id] = { id: product.id, title: product.title, handle: product.handle, weightLb };
         }
       }
     }
-    const bundles = rawBundles.map((bundle) => ({
-      ...bundle,
-      products: bundle.productIds.map((id) => productMap[id]).filter(Boolean),
-    }));
+    const bundles = rawBundles.map((bundle) => {
+      const products = bundle.productIds.map((id) => productMap[id]).filter(Boolean);
+      // Fixed: sum of all products. Mix & Match: sum of all listed products (max), customer picks minItems.
+      const totalWeightLb = products.reduce((sum, p) => sum + (Number(p.weightLb) || 0), 0);
+      return { ...bundle, products, totalWeightLb };
+    });
     return { bundles };
   } catch (error) {
     console.error("List bundles error:", error);
@@ -505,6 +520,17 @@ export default function Bundles() {
     setProducts([]);
   }
 
+  function totalWeightText(b) {
+    const w = Number(b.totalWeightLb) || 0;
+    const label = w.toFixed(1) + " lb";
+    if (b.bundleType === "mix_match") {
+      if (w === 0) return "Total weight (all products): 0.0 lb - Check product weights in Shopify > Products > Shipping";
+      return "Total weight (all " + b.productIds.length + " products): " + label;
+    }
+    if (w === 0) return "Total weight: 0.0 lb - Check product weights in Shopify > Products > Shipping";
+    return "Total weight: " + label;
+  }
+
   return (
     <div style={{ maxWidth: 640, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
       <h1>My bundles</h1>
@@ -538,6 +564,9 @@ export default function Bundles() {
             {b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
             {" — "}
             {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : `Fixed - ${b.productIds.length} products`}
+          </p>
+          <p style={{ margin: "6px 0", fontSize: 13, color: totalWeightText(b) ? "#1a7f37" : "#b42318" }}>
+            {totalWeightText(b)}
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button type="button" onClick={() => startEdit(b)}>Edit</button>
@@ -604,4 +633,3 @@ export default function Bundles() {
     </div>
   );
 }
-
