@@ -89,8 +89,11 @@ export const loader = async ({ request }) => {
               handle
               variants(first: 1) {
                 nodes {
-                  weight
-                  weightUnit
+                  inventoryItem {
+                    measurement {
+                      weight { value unit }
+                    }
+                  }
                 }
               }
             }
@@ -100,13 +103,13 @@ export const loader = async ({ request }) => {
       );
       for (const product of productData?.nodes || []) {
         if (product) {
-          const v = product.variants?.nodes?.[0];
+          const wObj = product.variants?.nodes?.[0]?.inventoryItem?.measurement?.weight;
           let weightLb = 0;
-          if (v && typeof v.weight === "number") {
-            if (v.weightUnit === "KILOGRAMS") weightLb = v.weight * 2.20462;
-            else if (v.weightUnit === "GRAMS") weightLb = v.weight / 453.592;
-            else if (v.weightUnit === "OUNCES") weightLb = v.weight / 16;
-            else weightLb = v.weight; // POUNDS
+          if (wObj && typeof wObj.value === "number") {
+            if (wObj.unit === "KILOGRAMS") weightLb = wObj.value * 2.20462;
+            else if (wObj.unit === "GRAMS") weightLb = wObj.value / 453.592;
+            else if (wObj.unit === "OUNCES") weightLb = wObj.value / 16;
+            else weightLb = wObj.value;
           }
           productMap[product.id] = { id: product.id, title: product.title, handle: product.handle, weightLb };
         }
@@ -114,8 +117,7 @@ export const loader = async ({ request }) => {
     }
     const bundles = rawBundles.map((bundle) => {
       const products = bundle.productIds.map((id) => productMap[id]).filter(Boolean);
-      // Fixed: sum of all products. Mix & Match: sum of all listed products (max), customer picks minItems.
-      const totalWeightLb = products.reduce((sum, p) => sum + (Number(p.weightLb) || 0), 0);
+      const totalWeightLb = products.reduce((sum, pr) => sum + (Number(pr.weightLb) || 0), 0);
       return { ...bundle, products, totalWeightLb };
     });
     return { bundles };
@@ -191,62 +193,6 @@ export const action = async ({ request }) => {
       return { success: true, message: updated + " bundle(s) updated to " + percentage + "%." };
     } catch (e) {
       return { error: e.message || "Bulk update failed." };
-    }
-  }
-
-
-  if (intent === "bulk_delete") {
-    let ids = [];
-    try { ids = JSON.parse(String(form.get("ids") || "[]")); } catch { ids = []; }
-    if (!ids.length) return { error: "Select at least 1 bundle." };
-    try {
-      const data = await runGraphQL(admin, `#graphql
-        query BulkDeleteBundles {
-          discountNodes(first: 50) {
-            nodes {
-              id
-              metafields(first: 20) { nodes { namespace key value } }
-            }
-          }
-        }`);
-      let deleted = 0;
-      let allProductIds = [];
-      for (const node of data?.discountNodes?.nodes || []) {
-        if (!ids.includes(node.id)) continue;
-        if (!node.id.includes("DiscountAutomaticNode")) continue;
-        const mf = (node.metafields?.nodes || []).find((m) => m.key === "config" && (m.namespace === "$app:bundle" || m.namespace === "app:bundle" || m.namespace.endsWith("--bundle")));
-        const config = parseConfig(mf?.value);
-        const productIds = Array.isArray(config.productIds) ? config.productIds : [];
-        const del = await runGraphQL(admin, `#graphql
-          mutation BulkDelete($id: ID!) {
-            discountAutomaticDelete(id: $id) {
-              deletedAutomaticDiscountId
-              userErrors { field message }
-            }
-          }`, { id: node.id });
-        if (del.discountAutomaticDelete?.userErrors?.length) continue;
-        if (!del.discountAutomaticDelete?.deletedAutomaticDiscountId) continue;
-        allProductIds.push(...productIds);
-        deleted++;
-      }
-      const uniqueProductIds = [...new Set(allProductIds)];
-      if (uniqueProductIds.length) {
-        await runGraphQL(admin, `#graphql
-          mutation BulkDeleteMeta($metafields: [MetafieldsSetInput!]!) {
-            metafieldsSet(metafields: $metafields) { userErrors { field message } }
-          }`, {
-          metafields: uniqueProductIds.map((ownerId) => ({
-            ownerId,
-            namespace: "bundlekit",
-            key: "config",
-            type: "json",
-            value: JSON.stringify({ percentage: 0, handles: [] }),
-          })),
-        });
-      }
-      return { success: true, message: deleted + " bundle(s) deleted." };
-    } catch (e) {
-      return { error: e.message || "Bulk delete failed." };
     }
   }
 
@@ -520,17 +466,6 @@ export default function Bundles() {
     setProducts([]);
   }
 
-  function totalWeightText(b) {
-    const w = Number(b.totalWeightLb) || 0;
-    const label = w.toFixed(1) + " lb";
-    if (b.bundleType === "mix_match") {
-      if (w === 0) return "Total weight (all products): 0.0 lb - Check product weights in Shopify > Products > Shipping";
-      return "Total weight (all " + b.productIds.length + " products): " + label;
-    }
-    if (w === 0) return "Total weight: 0.0 lb - Check product weights in Shopify > Products > Shipping";
-    return "Total weight: " + label;
-  }
-
   return (
     <div style={{ maxWidth: 640, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
       <h1>My bundles</h1>
@@ -547,11 +482,6 @@ export default function Bundles() {
             <input type="hidden" name="percentage" value={bulkPercentage} />
             <button type="submit" disabled={busy}>Apply to selected</button>
           </fetcher.Form>
-          <fetcher.Form method="post" style={{ marginTop: 8 }}>
-            <input type="hidden" name="intent" value="bulk_delete" />
-            <input type="hidden" name="ids" value={JSON.stringify(selected)} />
-            <button type="submit" disabled={busy} onClick={(e) => { if (!confirm("Delete selected bundles?")) e.preventDefault(); }}>Delete selected</button>
-          </fetcher.Form>
         </div>
       )}
       {loaderError && <p style={{ color: "#b42318" }}>Unable to load bundles: {loaderError}</p>}
@@ -565,8 +495,12 @@ export default function Bundles() {
             {" — "}
             {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : `Fixed - ${b.productIds.length} products`}
           </p>
-          <p style={{ margin: "6px 0", fontSize: 13, color: totalWeightText(b) ? "#1a7f37" : "#b42318" }}>
-            {totalWeightText(b)}
+          <p style={{ margin: "6px 0", fontSize: 13, color: (Number(b.totalWeightLb) || 0) === 0 ? "#b42318" : "#1a7f37" }}>
+            {(Number(b.totalWeightLb) || 0) === 0
+              ? "Total weight: 0.0 lb - Check product weights in Shopify > Products > Shipping"
+              : b.bundleType === "mix_match"
+                ? `Total weight (all ${b.productIds.length} products): ${Number(b.totalWeightLb).toFixed(1)} lb`
+                : `Total weight: ${Number(b.totalWeightLb).toFixed(1)} lb`}
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button type="button" onClick={() => startEdit(b)}>Edit</button>
