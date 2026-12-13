@@ -113,6 +113,69 @@ export const action = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
   const form = await request.formData();
   const intent = String(form.get("intent") || "create");
+    if (intent === "bulk_update") {
+    let ids = [];
+    try { ids = JSON.parse(String(form.get("ids") || "[]")); } catch { ids = []; }
+    const percentage = Number(form.get("percentage"));
+    if (!ids.length) return { error: "Coche au moins 1 pack." };
+    if (!Number.isFinite(percentage) || percentage < 1 || percentage > 90) {
+      return { error: "The discount must be between 1 and 90%." };
+    }
+    try {
+      const data = await runGraphQL(admin, `#graphql
+        query BulkBundles {
+          discountNodes(first: 50) {
+            nodes {
+              id
+              metafields(first: 20) { nodes { namespace key value } }
+              discount { ... on DiscountAutomaticApp { title } }
+            }
+          }
+        }`);
+      let updated = 0;
+      for (const node of data?.discountNodes?.nodes || []) {
+        if (!ids.includes(node.id)) continue;
+        if (!node.id.includes("DiscountAutomaticNode")) continue;
+        const mf = (node.metafields?.nodes || []).find((m) => m.key === "config" && (m.namespace === "$app:bundle" || m.namespace === "app:bundle" || m.namespace.endsWith("--bundle")));
+        const config = parseConfig(mf?.value);
+        const productIds = Array.isArray(config.productIds) ? config.productIds : [];
+        if (!productIds.length) continue;
+        const newConfig = { ...config, percentage };
+        const upd = await runGraphQL(admin, `#graphql
+          mutation BulkUpdate($id: ID!, $automaticAppDiscount: DiscountAutomaticAppInput!) {
+            discountAutomaticAppUpdate(id: $id, automaticAppDiscount: $automaticAppDiscount) {
+              userErrors { field message }
+            }
+          }`, {
+          id: node.id,
+          automaticAppDiscount: {
+            title: node.discount?.title || "Bundle",
+            functionHandle: "bundle-discount",
+            discountClasses: ["PRODUCT"],
+            combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
+            metafields: [{ namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(newConfig) }],
+          },
+        });
+        if (upd.discountAutomaticAppUpdate?.userErrors?.length) continue;
+        await runGraphQL(admin, `#graphql
+          mutation BulkMeta($metafields: [MetafieldsSetInput!]!) {
+            metafieldsSet(metafields: $metafields) { userErrors { field message } }
+          }`, {
+          metafields: productIds.map((ownerId) => ({
+            ownerId,
+            namespace: "bundlekit",
+            key: "config",
+            type: "json",
+            value: JSON.stringify({ percentage, handles: config.handles || [], bundleType: config.bundleType || "fixed", minItems: config.minItems || productIds.length }),
+          })),
+        });
+        updated++;
+      }
+      return { success: true, message: updated + " pack(s) mis à jour à " + percentage + "%." };
+    } catch (e) {
+      return { error: e.message || "Bulk update failed." };
+    }
+  }
 
   if (intent === "delete") {
     const discountId = String(form.get("discountId") || "");
@@ -343,6 +406,7 @@ function toggleAll() {
   useEffect(() => {
     if (fetcher.data?.success && fetcher.state === "idle") {
       setEditTitle("");
+        setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
       setMinItems(3);
@@ -394,6 +458,12 @@ function toggleAll() {
       Nouveau %{" "}
       <input type="number" min="1" max="90" value={bulkPercentage} onChange={(e) => setBulkPercentage(e.target.value)} style={{ width: 70 }} />
     </label>
+        <fetcher.Form method="post" style={{ marginTop: 8, display: "flex", gap: 8 }}>
+      <input type="hidden" name="intent" value="bulk_update" />
+      <input type="hidden" name="ids" value={JSON.stringify(selected)} />
+      <input type="hidden" name="percentage" value={bulkPercentage} />
+      <button type="submit" disabled={busy}>Appliquer à tous les cochés</button>
+    </fetcher.Form>
   </div>
 )}
       {loaderError && <p style={{ color: "#b42318" }}>Unable to load bundles: {loaderError}</p>}
