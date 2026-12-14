@@ -1,4 +1,4 @@
-import { useAppBridge } from "@shopify/app-bridge-react";
+import { useNavigate } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 
@@ -8,18 +8,18 @@ export const loader = async ({ request }) => {
 };
 
 export default function Index() {
-  const bridge = useAppBridge();
+  const navigate = useNavigate();
 
   const goToBundles = () => {
-    bridge.navigation.navigate("/app/bundles");
+    navigate("/app/bundles");
   };
 
   const goToDashboard = () => {
-    bridge.navigation.navigate("/app/dashboard");
+    navigate("/app/dashboard");
   };
 
   const goToSuggestions = () => {
-    bridge.navigation.navigate("/app/ai");
+    navigate("/app/ai");
   };
 
   return (
