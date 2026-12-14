@@ -93,9 +93,7 @@ export const loader = async ({ request }) => {
               variants(first: 1) {
                 nodes {
                   inventoryItem {
-                    measurement {
-                      weight { value unit }
-                    }
+                    measurement { weight { value unit } }
                   }
                 }
               }
@@ -519,10 +517,13 @@ export default function Bundles() {
   }
 
   return (
-    <div style={{ maxWidth: 640, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
-      <h1>My bundles</h1>
+    <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 32px", fontFamily: "sans-serif", background: "#f6f4ff", minHeight: "100vh" }}>
+      <div style={{ background: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #2563eb 100%)", borderRadius: "0 0 16px 16px", padding: "24px 20px", color: "#fff", margin: "0 -16px 20px" }}>
+          <h1 style={{ margin: 0, fontSize: 28 }}>My bundles</h1>
+          <p style={{ margin: "8px 0 0", opacity: 0.9, fontSize: 14 }}>Create packs your customers love - and sell more.</p>
+        </div>
       {selected.length > 0 && (
-        <div style={{ border: "1px solid #008060", borderRadius: 8, padding: 12, marginBottom: 12, background: "#f0fff8" }}>
+        <div style={{ border: "1px solid #c4b5fd", borderRadius: 12, padding: 14, marginBottom: 14, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.10)" }}>
           <p style={{ margin: "0 0 8px 0" }}>{selected.length} bundle(s) selected</p>
           <label>
             New %{" "}
@@ -532,19 +533,19 @@ export default function Bundles() {
             <input type="hidden" name="intent" value="bulk_update" />
             <input type="hidden" name="ids" value={JSON.stringify(selected)} />
             <input type="hidden" name="percentage" value={bulkPercentage} />
-            <button type="submit" disabled={busy}>Apply to selected</button>
+            <button type="submit" disabled={busy} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "8px 14px", fontWeight: 600, cursor: "pointer" }}>Apply to selected</button>
           </fetcher.Form>
           <fetcher.Form method="post" style={{ marginTop: 8 }}>
             <input type="hidden" name="intent" value="bulk_delete" />
             <input type="hidden" name="ids" value={JSON.stringify(selected)} />
-            <button type="submit" disabled={busy} onClick={(e) => { if (!confirm("Delete selected bundles?")) e.preventDefault(); }}>Delete selected</button>
+            <button type="submit" disabled={busy} style={{ background: "#fff", color: "#dc2626", border: "1px solid #fca5a5", borderRadius: 8, padding: "8px 14px", fontWeight: 600, cursor: "pointer" }} onClick={(e) => { if (!confirm("Delete selected bundles?")) e.preventDefault(); }}>Delete selected</button>
           </fetcher.Form>
         </div>
       )}
       {loaderError && <p style={{ color: "#b42318" }}>Unable to load bundles: {loaderError}</p>}
       {bundles.length === 0 && <p>No bundle yet. Create your first one below.</p>}
       {bundles.map((b) => (
-        <div key={b.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+        <div key={b.id} style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, marginBottom: 14, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
           <input type="checkbox" checked={selected.includes(b.id)} onChange={() => toggleOne(b.id)} />
           <strong>{b.title}</strong>
           <p style={{ margin: "6px 0" }}>
@@ -567,12 +568,12 @@ export default function Bundles() {
                 : "Stock: In stock"}
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button type="button" onClick={() => startEdit(b)}>Edit</button>
+            <button type="button" onClick={() => startEdit(b)} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer" }}>Edit</button>
             <fetcher.Form method="post">
               <input type="hidden" name="intent" value="delete" />
               <input type="hidden" name="discountId" value={b.id} />
               <input type="hidden" name="productIds" value={JSON.stringify(b.productIds)} />
-              <button type="submit" disabled={busy} onClick={(e) => { if (!confirm("Delete this bundle?")) e.preventDefault(); }}>
+              <button type="submit" disabled={busy} style={{ background: "#fff", color: "#dc2626", border: "1px solid #fca5a5", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer" }} onClick={(e) => { if (!confirm("Delete this bundle?")) e.preventDefault(); }}>
                 Delete
               </button>
             </fetcher.Form>
@@ -580,7 +581,8 @@ export default function Bundles() {
         </div>
       ))}
 
-      <h1 style={{ marginTop: 32 }}>{editDiscountId ? "Edit bundle" : "Create a bundle"}</h1>
+      <div style={{ background: "#fff", border: "1px solid #e9e5ff", borderRadius: 14, padding: 18, marginTop: 24, boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
+        <h1 style={{ margin: "0 0 16px", fontSize: 22, color: "#4c1d95" }}>{editDiscountId ? "Edit bundle" : "Create a bundle"}</h1>
       <fetcher.Form method="post">
         <input type="hidden" name="intent" value="create" />
         <input type="hidden" name="editDiscountId" value={editDiscountId} />
@@ -608,7 +610,7 @@ export default function Bundles() {
           </label>
         )}
         {bundleType === "fixed" && <input type="hidden" name="minItems" value={products.length} />}
-        <button type="button" onClick={pickProducts}>
+        <button type="button" onClick={pickProducts} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "8px 14px", fontWeight: 600, cursor: "pointer" }}>
           Choose products (2 to 30)
         </button>
         <ul>
@@ -621,13 +623,14 @@ export default function Bundles() {
         )}
         {editDiscountId && <p style={{ fontSize: 13, color: "#666" }}>You are editing an existing bundle. Your current products and discount have been loaded. You can change them before saving.</p>}
         <input type="hidden" name="products" value={JSON.stringify(products)} />
-        <button type="submit" disabled={busy || products.length < 2}>
+        <button type="submit" disabled={busy || products.length < 2} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: "pointer", marginTop: 8 }}>
           {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
         </button>
-        {editDiscountId && <button type="button" onClick={cancelEdit} style={{ marginLeft: 8 }}>Cancel edit</button>}
+        {editDiscountId && <button type="button" onClick={cancelEdit} style={{ marginLeft: 8, background: "#fff", color: "#4c1d95", border: "1px solid #ddd6fe", borderRadius: 8, padding: "10px 14px", fontWeight: 600, cursor: "pointer" }}>Cancel edit</button>}
       </fetcher.Form>
       {fetcher.data?.error && <p style={{ color: "#b42318" }}>{fetcher.data.error}</p>}
       {fetcher.data?.success && <p style={{ color: "#1a7f37" }}>{fetcher.data?.message || "Done! Your bundle is created. Check it on your product page."}</p>}
+      </div>
     </div>
   );
 }
