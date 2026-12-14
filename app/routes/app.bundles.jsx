@@ -87,6 +87,18 @@ export const loader = async ({ request }) => {
               id
               title
               handle
+              status
+              tracksInventory
+              totalInventory
+              variants(first: 1) {
+                nodes {
+                  inventoryItem {
+                    measurement {
+                      weight { value unit }
+                    }
+                  }
+                }
+              }
             }
           }
         }`,
@@ -94,14 +106,25 @@ export const loader = async ({ request }) => {
       );
       for (const product of productData?.nodes || []) {
         if (product) {
-          productMap[product.id] = { id: product.id, title: product.title, handle: product.handle };
+          const wObj = product.variants?.nodes?.[0]?.inventoryItem?.measurement?.weight;
+          let weightLb = 0;
+          if (wObj && typeof wObj.value === "number") {
+            if (wObj.unit === "KILOGRAMS") weightLb = wObj.value * 2.20462;
+            else if (wObj.unit === "GRAMS") weightLb = wObj.value / 453.592;
+            else if (wObj.unit === "OUNCES") weightLb = wObj.value / 16;
+            else weightLb = wObj.value;
+          }
+          productMap[product.id] = { id: product.id, title: product.title, handle: product.handle, weightLb, status: product.status, tracksInventory: product.tracksInventory, totalInventory: product.totalInventory };
         }
       }
     }
-    const bundles = rawBundles.map((bundle) => ({
-      ...bundle,
-      products: bundle.productIds.map((id) => productMap[id]).filter(Boolean),
-    }));
+    const bundles = rawBundles.map((bundle) => {
+      const products = bundle.productIds.map((id) => productMap[id]).filter(Boolean);
+      const totalWeightLb = products.reduce((sum, pr) => sum + (Number(pr.weightLb) || 0), 0);
+      const outOfStock = products.filter((pr) => pr.tracksInventory && Number(pr.totalInventory) <= 0);
+      const inactive = products.filter((pr) => pr.status && pr.status !== "ACTIVE");
+      return { ...bundle, products, totalWeightLb, outOfStockTitles: outOfStock.map((pr) => pr.title), inactiveTitles: inactive.map((pr) => pr.title) };
+    });
     return { bundles };
   } catch (error) {
     console.error("List bundles error:", error);
@@ -476,6 +499,20 @@ export default function Bundles() {
             {b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
             {" — "}
             {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : `Fixed - ${b.productIds.length} products`}
+          </p>
+          <p style={{ margin: "6px 0", fontSize: 13, color: (Number(b.totalWeightLb) || 0) === 0 ? "#b42318" : "#1a7f37" }}>
+            {(Number(b.totalWeightLb) || 0) === 0
+              ? "Total weight: 0.0 lb - Check product weights in Shopify > Products > Shipping"
+              : b.bundleType === "mix_match"
+                ? `Total weight (all ${b.productIds.length} products): ${Number(b.totalWeightLb).toFixed(1)} lb`
+                : `Total weight: ${Number(b.totalWeightLb).toFixed(1)} lb`}
+          </p>
+          <p style={{ margin: "6px 0", fontSize: 13, color: (b.outOfStockTitles?.length || b.inactiveTitles?.length) ? "#b42318" : "#1a7f37" }}>
+            {b.outOfStockTitles?.length
+              ? `Stock: Out of stock - ${b.outOfStockTitles.join(", ")} has 0 left. This bundle should not sell.`
+              : b.inactiveTitles?.length
+                ? `Stock: Not active - ${b.inactiveTitles.join(", ")} is not active.`
+                : "Stock: In stock"}
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button type="button" onClick={() => startEdit(b)}>Edit</button>
