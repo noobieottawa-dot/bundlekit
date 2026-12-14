@@ -110,4 +110,4 @@ export default function App() {
                 color: "#4F46E5",
                 textDecoration: "none",
                 border: "1px solid #C7D2FE",
-                padding: "11px 22
+               padding: "11px 22px",
