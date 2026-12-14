@@ -59,7 +59,7 @@ export const loader = async ({ request }) => {
       );
       const config = parseConfig(mf?.value);
       if (Array.isArray(config.productIds)) {
-        bundles.push({ title, productIds: config.productIds });
+        bundles.push({ title, productIds: config.productIds, percentage: Number(config.percentage) || 0 });
       }
     }
 
@@ -85,6 +85,7 @@ export const loader = async ({ request }) => {
             pageInfo { hasNextPage endCursor }
             nodes {
               id
+              createdAt
               lineItems(first: 50) {
                 nodes {
                   quantity
@@ -115,6 +116,16 @@ export const loader = async ({ request }) => {
     let ordersWithBundle = 0;
     const bundleCounts = {};
     const pairCounts = {};
+    // Sales by Day - last 7 days, real orders with a bundle
+    const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      last7.push({ key: d.toISOString().slice(0, 10), label: dayLabels[d.getDay()], count: 0 });
+    }
+    const byDayMap = {};
+    for (const d of last7) byDayMap[d.key] = d;
 
     for (const order of orders) {
       const bundleProductIds = new Set();
@@ -151,6 +162,9 @@ export const loader = async ({ request }) => {
           names = [match ? match.title : "Unknown bundle"];
         }
         for (const n of names) bundleCounts[n] = (bundleCounts[n] || 0) + 1;
+        // Count this order in Sales by Day
+        const dayKey = String(order.createdAt || "").slice(0, 10);
+        if (byDayMap[dayKey]) byDayMap[dayKey].count += 1;
       }
 
       const titles = [...productTitles];
@@ -162,6 +176,16 @@ export const loader = async ({ request }) => {
       }
     }
 
+    const topBundles = Object.entries(bundleCounts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4);
+    const bundlesSold = Object.values(bundleCounts).reduce((s, v) => s + v, 0);
+    const avgDiscount = bundles.length
+      ? Math.round(bundles.reduce((s, b) => s + (b.percentage || 0), 0) / bundles.length)
+      : 0;
+    const maxDay = Math.max(1, ...last7.map((d) => d.count));
+
     return {
       error: null,
       currency,
@@ -169,8 +193,13 @@ export const loader = async ({ request }) => {
       orderCount: orders.length,
       ordersWithBundle,
       bundleRevenue: bundleRevenue.toFixed(2),
+      bundlesSold,
+      avgDiscount,
       bestBundle: top(bundleCounts),
       bestPair: top(pairCounts),
+      topBundles,
+      salesByDay: last7,
+      maxDay,
     };
   } catch (error) {
     console.error("Dashboard loader error:", error);
@@ -178,27 +207,20 @@ export const loader = async ({ request }) => {
       error instanceof Response
         ? `Shopify returned an error (${error.status}).`
         : error?.message || "Unable to load your orders.";
-   return { error: message, scopes: session.scope || "none" };
+    return { error: message, scopes: session.scope || "none" };
   }
 };
-
-const cardStyle = {
-  border: "1px solid #ddd",
-  borderRadius: 8,
-  padding: 16,
-  background: "#fff",
-};
-const labelStyle = { margin: 0, fontSize: 14, color: "#555" };
-const valueStyle = { margin: "8px 0 4px", fontSize: 24, fontWeight: 700 };
-const noteStyle = { margin: 0, fontSize: 13, color: "#777" };
 
 export default function Dashboard() {
   const d = useLoaderData();
 
   if (d.error) {
     return (
-      <div style={{ maxWidth: 720, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
-        <h1>Dashboard</h1>
+      <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 32px", fontFamily: "sans-serif", background: "#f6f4ff", minHeight: "100vh" }}>
+        <div style={{ background: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #2563eb 100%)", borderRadius: "0 0 16px 16px", padding: "24px 20px", color: "#fff", margin: "0 -16px 20px" }}>
+          <h1 style={{ margin: 0, fontSize: 28 }}>Dashboard</h1>
+          <p style={{ margin: "8px 0 0", opacity: 0.9, fontSize: 14 }}>Real data. These figures come from your orders this month.</p>
+        </div>
         <p style={{ color: "#b42318" }}>Unable to load your data: {d.error}</p>
         <p style={{ fontSize: 13, color: "#555" }}>Permissions granted to the app: {d.scopes}</p>
       </div>
@@ -211,42 +233,73 @@ export default function Dashboard() {
 
   const cards = [
     { label: "Revenue from bundles", value: money(d.bundleRevenue), note: "This month" },
-    {
-      label: "Best selling bundle",
-      value: d.bestBundle.name || "No bundle sold yet",
-      note: d.bestBundle.count ? `${d.bestBundle.count} orders this month` : "This month",
-    },
-    {
-      label: "Orders with a bundle",
-      value: `${d.ordersWithBundle} of ${d.orderCount}`,
-      note: `${share}% of this month's orders`,
-    },
-    {
-      label: "Often bought together",
-      value: d.bestPair.name || "No pair yet",
-      note: d.bestPair.count ? `${d.bestPair.count} orders together` : "This month",
-    },
+    { label: "Total orders", value: String(d.orderCount), note: "This month" },
+    { label: "Bundles sold", value: String(d.bundlesSold || 0), note: "This month" },
+    { label: "Average discount", value: d.avgDiscount ? d.avgDiscount + "%" : "No bundle yet", note: "Across your bundles" },
   ];
 
   return (
-    <div style={{ maxWidth: 720, margin: "24px auto", padding: 16, fontFamily: "sans-serif" }}>
-      <h1>Dashboard</h1>
-      <p style={{ color: "#067647", fontSize: 14 }}>
-        Real data. These figures come from your orders this month.
-      </p>
+    <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 32px", fontFamily: "sans-serif", background: "#f6f4ff", minHeight: "100vh" }}>
+      <div style={{ background: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #2563eb 100%)", borderRadius: "0 0 16px 16px", padding: "24px 20px", color: "#fff", margin: "0 -16px 20px" }}>
+        <h1 style={{ margin: 0, fontSize: 28 }}>Dashboard</h1>
+        <p style={{ margin: "8px 0 0", opacity: 0.9, fontSize: 14 }}>Real data. These figures come from your orders this month.</p>
+      </div>
       {d.truncated && (
         <p style={{ color: "#b54708", fontSize: 13 }}>
           Only the 500 most recent orders of the month are included.
         </p>
       )}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 14 }}>
         {cards.map((c) => (
-          <div key={c.label} style={cardStyle}>
-            <p style={labelStyle}>{c.label}</p>
-            <p style={valueStyle}>{c.value}</p>
-            <p style={noteStyle}>{c.note}</p>
+          <div key={c.label} style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
+            <p style={{ margin: 0, fontSize: 13, color: "#555" }}>{c.label}</p>
+            <p style={{ margin: "8px 0 4px", fontSize: 24, fontWeight: 700, color: "#1e1b4b" }}>{c.value}</p>
+            <p style={{ margin: 0, fontSize: 12, color: "#777" }}>{c.note}</p>
           </div>
         ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
+        <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
+          <h2 style={{ margin: "0 0 4px", fontSize: 18, color: "#1e1b4b" }}>Sales by Day</h2>
+          <p style={{ margin: "0 0 14px", fontSize: 12, color: "#777" }}>Orders with a bundle - Last 7 days</p>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 120 }}>
+            {(d.salesByDay || []).map((day) => (
+              <div key={day.key} style={{ flex: 1, textAlign: "center" }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#6d28d9", marginBottom: 4 }}>{day.count}</div>
+                <div style={{ height: Math.max(8, Math.round((day.count / (d.maxDay || 1)) * 90)), background: "linear-gradient(180deg,#7c3aed,#2563eb)", borderRadius: "6px 6px 0 0" }} />
+                <div style={{ fontSize: 11, color: "#555", marginTop: 4 }}>{day.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
+          <h2 style={{ margin: "0 0 4px", fontSize: 18, color: "#1e1b4b" }}>Top bundles</h2>
+          <p style={{ margin: "0 0 12px", fontSize: 12, color: "#777" }}>Your best bundles this month - real names, real sales</p>
+          {(d.topBundles || []).length === 0 && <p style={{ fontSize: 13, color: "#555" }}>No bundle sold yet this month. Your packs will appear here once a customer buys one.</p>}
+          {(d.topBundles || []).map((b) => (
+            <div key={b.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderTop: "1px solid #f3f0ff" }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: "#1e1b4b" }}>{b.name}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: "#6d28d9" }}>{b.count}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12, marginTop: 12 }}>
+        <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
+          <p style={{ margin: 0, fontSize: 13, color: "#555" }}>Best selling bundle</p>
+          <p style={{ margin: "8px 0 4px", fontSize: 20, fontWeight: 700, color: "#1e1b4b" }}>{d.bestBundle.name || "No bundle sold yet"}</p>
+          <p style={{ margin: 0, fontSize: 12, color: "#777" }}>{d.bestBundle.count ? d.bestBundle.count + " orders this month" : "This month"}</p>
+        </div>
+        <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
+          <p style={{ margin: 0, fontSize: 13, color: "#555" }}>Orders with a bundle</p>
+          <p style={{ margin: "8px 0 4px", fontSize: 20, fontWeight: 700, color: "#1e1b4b" }}>{d.ordersWithBundle} of {d.orderCount}</p>
+          <p style={{ margin: 0, fontSize: 12, color: "#777" }}>{share}% of this month&apos;s orders</p>
+        </div>
+        <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
+          <p style={{ margin: 0, fontSize: 13, color: "#555" }}>Often bought together</p>
+          <p style={{ margin: "8px 0 4px", fontSize: 20, fontWeight: 700, color: "#1e1b4b" }}>{d.bestPair.name || "No pair yet"}</p>
+          <p style={{ margin: 0, fontSize: 12, color: "#777" }}>{d.bestPair.count ? d.bestPair.count + " orders together" : "This month"}</p>
+        </div>
       </div>
     </div>
   );
