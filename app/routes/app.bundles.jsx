@@ -510,4 +510,35 @@ export default function Bundles() {
         <label>
           Discount (%)
           <input name="percentage" type="number" min="1" max="90" required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
-          
+      </label>
+        {bundleType === "mix_match" && (
+          <label>
+            Customer must choose
+            <input name="minItems" type="number" min="2" max="30" required value={minItems} onChange={(e) => setMinItems(Number(e.target.value))} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
+            <span style={{ fontSize: 13, color: "#666" }}>Example: Choose 3 out of the list below</span>
+          </label>
+        )}
+        {bundleType === "fixed" && <input type="hidden" name="minItems" value={products.length} />}
+        <button type="button" onClick={pickProducts}>
+          Choose products (2 to 30)
+        </button>
+        <ul>
+          {products.map((p) => (
+            <li key={p.id}>{p.title}</li>
+          ))}
+        </ul>
+        {bundleType === "mix_match" && products.length >= 2 && (
+          <p style={{ fontSize: 13, color: "#666" }}>Mix &amp; Match: customer will pick {minItems} different products out of {products.length} to get -{editPercentage}% off.</p>
+        )}
+        {editDiscountId && <p style={{ fontSize: 13, color: "#666" }}>You are editing an existing bundle. Your current products and discount have been loaded. You can change them before saving.</p>}
+        <input type="hidden" name="products" value={JSON.stringify(products)} />
+        <button type="submit" disabled={busy || products.length < 2}>
+          {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
+        </button>
+        {editDiscountId && <button type="button" onClick={cancelEdit} style={{ marginLeft: 8 }}>Cancel edit</button>}
+      </fetcher.Form>
+      {fetcher.data?.error && <p style={{ color: "#b42318" }}>{fetcher.data.error}</p>}
+      {fetcher.data?.success && <p style={{ color: "#1a7f37" }}>{fetcher.data?.message || "Done! Your bundle is created. Check it on your product page."}</p>}
+    </div>
+  );
+          }
