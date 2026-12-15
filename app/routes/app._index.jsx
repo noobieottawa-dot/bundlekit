@@ -157,7 +157,7 @@ export default function Index() {
             boxShadow: "0 4px 16px rgba(124,58,237,0.08)",
           }}
         >
-          <h2 style={{ margin: "0 0 16px 0", color: "#1E1B4B", fontSize: 20 }}>How does it work ?</h2>
+          <h2 style={{ margin: "0 0 16px 0", color: "#1E1B4B", fontSize: 20 }}>How does it work?</h2>
           <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
             <div style={{ flex: "1", minWidth: 180 }}>
               <span
