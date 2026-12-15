@@ -472,123 +472,258 @@ export default function Suggestions() {
   const result = fetcher.data;
 
   return (
-    <div style={{ padding: 20, maxWidth: 700, fontFamily: "sans-serif" }}>
-      <h1>Bundle suggestions</h1>
-      <p style={{ color: "#666" }}>
-        Suggestions are based on your orders of the last {windowDays} days. Nothing is created until you accept.
-      </p>
-
-      {result?.message && (
-        <p style={{ background: result.ok ? "#e6f4ea" : "#fdecea", padding: 10, borderRadius: 8 }}>
-          {result.message}
-        </p>
-      )}
-
-      {error && <p style={{ color: "#b42318" }}>Unable to load your data: {error}</p>}
-
-      {!error && suggestions.length === 0 && (
-        <div style={{ border: "1px solid #ddd", borderRadius: 12, padding: 16, background: "#fff" }}>
-          <h2 style={{ margin: "0 0 8px 0" }}>No suggestion yet</h2>
-          <p style={{ margin: 0, color: "#555" }}>
-            Bundlekit needs at least {minOrders} orders containing the same two products (not already in a bundle).
-            {" "}Orders analysed: {totalOrders}.
+    <div style={{ background: "#F3F0FF", minHeight: "100vh", padding: 20, fontFamily: "sans-serif" }}>
+      <div style={{ maxWidth: 900, margin: "0 auto" }}>
+        {/* HEADER - same style as Bundles / Dashboard */}
+        <div
+          style={{
+            background: "linear-gradient(90deg, #7C3AED 0%, #4F46E5 55%, #2563EB 100%)",
+            borderRadius: 16,
+            padding: "24px 28px",
+            color: "#fff",
+            boxShadow: "0 10px 30px rgba(124,58,237,0.25)",
+          }}
+        >
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800 }}>Suggestions</h1>
+          <p style={{ margin: "8px 0 0 0", fontSize: 14, opacity: 0.95, lineHeight: 1.5 }}>
+            Product pairing suggestions based on your orders. Boost sales by offering a discount when customers buy these products together.
+          </p>
+          <p style={{ margin: "10px 0 0 0", fontSize: 13, opacity: 0.9 }}>
+            Based on your orders of the last {windowDays} days. Nothing is created until you accept.
           </p>
         </div>
-      )}
 
-      {suggestions.map((s) => (
-        <div key={s.key} style={{ marginTop: 16, border: "1px solid #ddd", borderRadius: 12, padding: 16, background: "#fff" }}>
-          <h2 style={{ margin: "0 0 8px 0" }}>{s.titles.join(" + ")}</h2>
-          <p style={{ margin: "0 0 6px 0", color: "#555" }}>
-            Bought together in {s.count} of your last {totalOrders} orders, which is{" "}
-            {Math.round((s.count / s.base) * 100)}% of the orders containing &ldquo;{s.baseTitle}&rdquo;.
+        {result?.message && (
+          <p
+            style={{
+              marginTop: 16,
+              background: result.ok ? "#E6F4EA" : "#FDECEA",
+              color: result.ok ? "#14532D" : "#7A1F1F",
+              padding: "12px 16px",
+              borderRadius: 12,
+              fontSize: 14,
+            }}
+          >
+            {result.message}
           </p>
-          <p style={{ margin: "0 0 12px 0", fontSize: 14, color: (Number(s.totalWeightLb) || 0) === 0 ? "#666" : "#1a7f37" }}>
-            {(Number(s.totalWeightLb) || 0) === 0
-              ? "Total weight: 0.0 lb - Check product weights in Shopify > Products > Shipping"
-              : `Total weight: ${Number(s.totalWeightLb).toFixed(1)} lb`}
-          </p>
-          <fetcher.Form method="post" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-            <input type="hidden" name="ids" value={JSON.stringify(s.ids)} />
-            <label style={{ fontSize: 14 }}>
-              Discount (%){" "}
-              <input name="percentage" type="number" min="1" max="90" defaultValue="10" style={{ width: 70 }} />
-            </label>
-            <button
-              type="submit"
-              name="intent"
-              value="accept"
-              disabled={busy}
-              style={{ background: "#008060", color: "#fff", border: "none", padding: "10px 16px", borderRadius: 8, cursor: "pointer" }}
-            >
-              Accept
-            </button>
-            <button
-              type="submit"
-              name="intent"
-              value="refuse"
-              disabled={busy}
-              style={{ background: "#f0f0f0", color: "#000", border: "none", padding: "10px 16px", borderRadius: 8, cursor: "pointer" }}
-            >
-              Refuse
-            </button>
-          </fetcher.Form>
-        </div>
-      ))}
+        )}
 
-      {dismissed.length > 0 && (
-        <div style={{ marginTop: 32 }}>
-          <h2 style={{ margin: "0 0 8px 0" }}>Dismissed suggestions</h2>
-          <p style={{ margin: "0 0 12px 0", color: "#666", fontSize: 14 }}>
-            A restored suggestion appears again only if it still qualifies.
+        {error && (
+          <p style={{ marginTop: 16, color: "#B42318", background: "#fff", padding: 16, borderRadius: 12 }}>
+            Unable to load your data: {error}
           </p>
-          {dismissed.map((d) => (
-            <div
-              key={d.key}
+        )}
+
+        {/* NO SUGGESTION */}
+        {!error && suggestions.length === 0 && (
+          <div style={{ marginTop: 16, border: "1px solid #E9E5FF", borderRadius: 16, padding: 20, background: "#fff" }}>
+            <h2 style={{ margin: "0 0 8px 0", color: "#1E1B4B", fontSize: 20 }}>No suggestion yet</h2>
+            <p style={{ margin: 0, color: "#555", fontSize: 14, lineHeight: 1.6 }}>
+              Bundlekit needs at least {minOrders} orders containing the same two products (not already in a bundle).{" "}
+              Orders analysed: {totalOrders}.
+            </p>
+          </div>
+        )}
+
+        {/* SUGGESTIONS LIST */}
+        {suggestions.map((s) => (
+          <div
+            key={s.key}
+            style={{
+              marginTop: 16,
+              background: "#fff",
+              border: "1px solid #E9E5FF",
+              borderRadius: 16,
+              padding: 20,
+              boxShadow: "0 4px 16px rgba(124,58,237,0.08)",
+            }}
+          >
+            <span
               style={{
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                border: "1px solid #eee",
-                borderRadius: 8,
-                padding: 10,
-                marginBottom: 8,
-                background: "#fafafa",
+                display: "inline-block",
+                background: "#EDE9FE",
+                color: "#6D28D9",
+                fontSize: 12,
+                fontWeight: 700,
+                padding: "4px 10px",
+                borderRadius: 999,
+                marginBottom: 12,
               }}
             >
-              <span style={{ flex: 1, minWidth: 180 }}>{d.titles.join(" + ")}</span>
-              <fetcher.Form method="post">
-                <input type="hidden" name="ids" value={JSON.stringify(d.ids)} />
+              SUGGESTED
+            </span>
+
+            <h2 style={{ margin: "0 0 10px 0", color: "#1E1B4B", fontSize: 20, lineHeight: 1.4 }}>
+              {s.titles[0]} <span style={{ color: "#7C3AED" }}>+</span> {s.titles[1]}
+            </h2>
+
+            <p style={{ margin: "0 0 6px 0", color: "#555", fontSize: 14, lineHeight: 1.6 }}>
+              Bought together in <strong style={{ color: "#1E1B4B" }}>{s.count}</strong> of your last {totalOrders} orders, which is{" "}
+              {Math.round((s.count / s.base) * 100)}% of the orders containing &ldquo;{s.baseTitle}&rdquo;.
+            </p>
+
+            <p
+              style={{
+                margin: "0 0 16px 0",
+                fontSize: 14,
+                fontWeight: 600,
+                color: (Number(s.totalWeightLb) || 0) === 0 ? "#666" : "#1A7F37",
+              }}
+            >
+              {(Number(s.totalWeightLb) || 0) === 0
+                ? "Total weight: 0.0 lb - Check product weights in Shopify > Products > Shipping"
+                : `Total weight: ${Number(s.totalWeightLb).toFixed(1)} lb`}
+            </p>
+
+            <fetcher.Form method="post" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <input type="hidden" name="ids" value={JSON.stringify(s.ids)} />
+              <label style={{ fontSize: 14, color: "#1E1B4B", fontWeight: 600 }}>
+                Discount (%){" "}
+                <input
+                  name="percentage"
+                  type="number"
+                  min="1"
+                  max="90"
+                  defaultValue="10"
+                  style={{
+                    width: 70,
+                    padding: "10px 8px",
+                    borderRadius: 10,
+                    border: "1px solid #DDD6FE",
+                    fontSize: 14,
+                    textAlign: "center",
+                  }}
+                />
+              </label>
+              <button
+                type="submit"
+                name="intent"
+                value="accept"
+                disabled={busy}
+                style={{
+                  background: "linear-gradient(90deg, #7C3AED, #2563EB)",
+                  color: "#fff",
+                  border: "none",
+                  padding: "11px 22px",
+                  borderRadius: 10,
+                  cursor: "pointer",
+                  fontWeight: 700,
+                  fontSize: 14,
+                }}
+              >
+                Accept
+              </button>
+              <button
+                type="submit"
+                name="intent"
+                value="refuse"
+                disabled={busy}
+                style={{
+                  background: "#fff",
+                  color: "#DC2626",
+                  border: "1px solid #FCA5A5",
+                  padding: "11px 22px",
+                  borderRadius: 10,
+                  cursor: "pointer",
+                  fontWeight: 700,
+                  fontSize: 14,
+                }}
+              >
+                Refuse
+              </button>
+            </fetcher.Form>
+          </div>
+        ))}
+
+        {/* DISMISSED - THIS IS THE IMPORTANT PART */}
+        {dismissed.length > 0 && (
+          <div style={{ marginTop: 32 }}>
+            <div
+              style={{
+                background: "#fff",
+                border: "1px solid #E9E5FF",
+                borderRadius: 16,
+                padding: 20,
+                boxShadow: "0 4px 16px rgba(124,58,237,0.08)",
+              }}
+            >
+              <h2 style={{ margin: "0 0 8px 0", color: "#1E1B4B", fontSize: 20 }}>Dismissed suggestions</h2>
+              <p style={{ margin: "0 0 16px 0", color: "#666", fontSize: 14, lineHeight: 1.6 }}>
+                These are the suggestions you refused. They will not appear above anymore. You can bring one back with
+                &ldquo;Show again&rdquo;, or bring all of them back with &ldquo;Clear all&rdquo;. A restored suggestion appears
+                again only if it still qualifies.
+              </p>
+
+              {dismissed.map((d) => (
+                <div
+                  key={d.key}
+                  style={{
+                    display: "flex",
+                    gap: 10,
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    border: "1px solid #EDE9FE",
+                    borderRadius: 12,
+                    padding: 12,
+                    marginBottom: 10,
+                    background: "#F8F7FF",
+                  }}
+                >
+                  <span style={{ flex: 1, minWidth: 180, color: "#1E1B4B", fontSize: 14, fontWeight: 600 }}>
+                    {d.titles.join(" + ")}
+                  </span>
+                  <fetcher.Form method="post">
+                    <input type="hidden" name="ids" value={JSON.stringify(d.ids)} />
+                    <button
+                      type="submit"
+                      name="intent"
+                      value="unrefuse"
+                      disabled={busy}
+                      style={{
+                        background: "linear-gradient(90deg, #7C3AED, #2563EB)",
+                        color: "#fff",
+                        border: "none",
+                        padding: "9px 16px",
+                        borderRadius: 10,
+                        cursor: "pointer",
+                        fontWeight: 700,
+                        fontSize: 13,
+                      }}
+                    >
+                      Show again
+                    </button>
+                  </fetcher.Form>
+                </div>
+              ))}
+
+              <fetcher.Form method="post" style={{ marginTop: 12 }}>
                 <button
                   type="submit"
                   name="intent"
-                  value="unrefuse"
+                  value="clear_refused"
                   disabled={busy}
-                  style={{ background: "#f0f0f0", color: "#000", border: "none", padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
+                  onClick={(e) => {
+                    if (!confirm("Show all dismissed suggestions again?")) e.preventDefault();
+                  }}
+                  style={{
+                    background: "#fff",
+                    color: "#B42318",
+                    border: "1px solid #FCA5A5",
+                    padding: "9px 16px",
+                    borderRadius: 10,
+                    cursor: "pointer",
+                    fontWeight: 700,
+                    fontSize: 13,
+                  }}
                 >
-                  Show again
+                  Clear all
                 </button>
               </fetcher.Form>
             </div>
-          ))}
-          <fetcher.Form method="post" style={{ marginTop: 8 }}>
-            <button
-              type="submit"
-              name="intent"
-              value="clear_refused"
-              disabled={busy}
-              onClick={(e) => {
-                if (!confirm("Show all dismissed suggestions again?")) e.preventDefault();
-              }}
-              style={{ background: "transparent", color: "#b42318", border: "1px solid #b42318", padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
-            >
-              Clear all
-            </button>
-          </fetcher.Form>
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
