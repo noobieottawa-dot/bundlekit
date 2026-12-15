@@ -120,8 +120,8 @@ export default function App() {
         <div style={card}>
           <p style={{ margin: 0, color: "#555", fontSize: 14 }}>
             Support :{" "}
-            <a href="mailto:bundlekit@gmail.com" style={{ color: "#4F46E5", fontWeight: 600 }}>
-              bundlekit@gmail.com
+            <a href="mailto: kingsleyneddy@gmail.com" style={{ color: "#4F46E5", fontWeight: 600 }}>
+              kingsleyneddy@gmail.com
             </a>
           </p>
         </div>
