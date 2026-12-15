@@ -448,6 +448,7 @@ export default function Bundles() {
   const fetcher = useFetcher();
   const [products, setProducts] = useState([]);
   const [editTitle, setEditTitle] = useState("");
+  const [blockTitle, setBlockTitle] = useState("");
   const [editPercentage, setEditPercentage] = useState(10);
   const [bundleType, setBundleType] = useState("fixed");
   const [minItems, setMinItems] = useState(3);
@@ -591,6 +592,11 @@ export default function Bundles() {
           Bundle name
           <input name="title" required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
         </label>
+        <label>
+  Block title (optional) - what customers see
+  <input name="blockTitle" value={blockTitle} onChange={(e) => setBlockTitle(e.target.value)} placeholder="Leave empty for automatic title" style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
+  <span style={{ fontSize: 13, color: "#666" }}>Leave empty to keep automatic title like "Bundle - Save 10%".</span>
+</label>
         <label>
           Bundle type
           <select name="bundleType" value={bundleType} onChange={(e) => setBundleType(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }}>
