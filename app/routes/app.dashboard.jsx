@@ -256,7 +256,7 @@ export default function Dashboard() {
         </div>
         <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
           <h2 style={{ margin: "0 0 4px", fontSize: 18, color: "#1e1b4b" }}>Top bundles</h2>
-          <p style={{ margin: "0 0 12px", fontSize: 12, color: "#777" }}>Your best bundles this month - real names, real sales</p>
+          <p style={{ margin: "0 0 12px", fontSize: 12, color: "#777" }}>Your best bundles this month</p>
           {(d.topBundles || []).length === 0 && <p style={{ fontSize: 13, color: "#555" }}>No bundle sold yet this month. Your packs will appear here once a customer buys one.</p>}
           {(d.topBundles || []).map((b) => (
             <div key={b.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderTop: "1px solid #f3f0ff" }}>
