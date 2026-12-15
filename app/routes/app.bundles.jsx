@@ -623,6 +623,13 @@ export default function Bundles() {
         )}
         {editDiscountId && <p style={{ fontSize: 13, color: "#666" }}>You are editing an existing bundle. Your current products and discount have been loaded. You can change them before saving.</p>}
         <input type="hidden" name="products" value={JSON.stringify(products)} />
+       {/* CHECKLIST */}
+<div style={{ border: "1px solid #e9e5ff", borderRadius: 12, padding: 12, marginBottom: 12, background: "#f8f7ff" }}>
+  <p style={{ margin: "0 0 8px", fontWeight: 700, color: "#1e1b4b" }}>Checklist</p>
+  <p style={{ margin: "4px 0", fontSize: 14 }}>{editTitle ? "✅" : "⬜"} Bundle name</p>
+  <p style={{ margin: "4px 0", fontSize: 14 }}>{products.length >= 2 ? "✅" : "⬜"} At least 2 products ({products.length})</p>
+  <p style={{ margin: "4px 0", fontSize: 14 }}>{Number(editPercentage) >= 1 && Number(editPercentage) <= 90 ? "✅" : "⬜"} Discount between 1 and 90%</p>
+</div>
         <button type="submit" disabled={busy || products.length < 2} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: "pointer", marginTop: 8 }}>
           {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
         </button>
