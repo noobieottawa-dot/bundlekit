@@ -510,7 +510,7 @@ export default function Bundles() {
         <label>
           Discount (%)
           <input name="percentage" type="number" min="1" max="90" required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
-      </label>
+        </label>
         {bundleType === "mix_match" && (
           <label>
             Customer must choose
@@ -541,4 +541,4 @@ export default function Bundles() {
       {fetcher.data?.success && <p style={{ color: "#1a7f37" }}>{fetcher.data?.message || "Done! Your bundle is created. Check it on your product page."}</p>}
     </div>
   );
-          }
+}
