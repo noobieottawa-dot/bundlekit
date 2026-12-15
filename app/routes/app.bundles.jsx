@@ -629,6 +629,8 @@ export default function Bundles() {
   <p style={{ margin: "4px 0", fontSize: 14 }}>{editTitle ? "✅" : "⬜"} Bundle name</p>
   <p style={{ margin: "4px 0", fontSize: 14 }}>{products.length >= 2 ? "✅" : "⬜"} At least 2 products ({products.length})</p>
   <p style={{ margin: "4px 0", fontSize: 14 }}>{Number(editPercentage) >= 1 && Number(editPercentage) <= 90 ? "✅" : "⬜"} Discount between 1 and 90%</p>
+    <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType ? "✅" : "⬜"} Bundle type: {bundleType === "mix_match" ? "Mix & Match" : "Fixed"}</p>
+    <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType === "mix_match" ? (Number(minItems) >= 2 && Number(minItems) <= products.length ? "✅" : "⬜") : "✅"} Mix & Match: customer must choose {minItems}</p>
 </div>
         <button type="submit" disabled={busy || products.length < 2} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: "pointer", marginTop: 8 }}>
           {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
