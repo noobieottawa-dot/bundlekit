@@ -33,7 +33,6 @@ function top(counts) {
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
   try {
-    // 1. The merchant's bundles
     const bundleData = await gql(
       admin,
       `#graphql
@@ -62,15 +61,12 @@ export const loader = async ({ request }) => {
         bundles.push({ title, productIds: config.productIds, percentage: Number(config.percentage) || 0 });
       }
     }
-
-    // 2. Orders of this month
     const now = new Date();
     const monthStart = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
     )
       .toISOString()
       .slice(0, 10);
-
     const orders = [];
     let currency = "USD";
     let after = null;
@@ -110,13 +106,10 @@ export const loader = async ({ request }) => {
       after = data.orders.pageInfo.endCursor;
       if (page === 4) truncated = true;
     }
-
-    // 3. Statistics
     let bundleRevenue = 0;
     let ordersWithBundle = 0;
     const bundleCounts = {};
     const pairCounts = {};
-    // Sales by Day - last 7 days, real orders with a bundle
     const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const last7 = [];
     for (let i = 6; i >= 0; i--) {
@@ -126,12 +119,10 @@ export const loader = async ({ request }) => {
     }
     const byDayMap = {};
     for (const d of last7) byDayMap[d.key] = d;
-
     for (const order of orders) {
       const bundleProductIds = new Set();
       const matchedTitles = new Set();
       const productTitles = new Set();
-
       for (const line of order.lineItems.nodes) {
         if (line.product?.title) productTitles.add(line.product.title);
         const apps = (line.discountAllocations || [])
@@ -149,7 +140,6 @@ export const loader = async ({ request }) => {
           if (bundles.some((b) => b.title === a.title)) matchedTitles.add(a.title);
         }
       }
-
       if (bundleProductIds.size > 0) {
         ordersWithBundle += 1;
         let names = [...matchedTitles];
@@ -162,11 +152,9 @@ export const loader = async ({ request }) => {
           names = [match ? match.title : "Unknown bundle"];
         }
         for (const n of names) bundleCounts[n] = (bundleCounts[n] || 0) + 1;
-        // Count this order in Sales by Day
         const dayKey = String(order.createdAt || "").slice(0, 10);
         if (byDayMap[dayKey]) byDayMap[dayKey].count += 1;
       }
-
       const titles = [...productTitles];
       for (let i = 0; i < titles.length; i++) {
         for (let j = i + 1; j < titles.length; j++) {
@@ -175,7 +163,6 @@ export const loader = async ({ request }) => {
         }
       }
     }
-
     const topBundles = Object.entries(bundleCounts)
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
@@ -185,7 +172,6 @@ export const loader = async ({ request }) => {
       ? Math.round(bundles.reduce((s, b) => s + (b.percentage || 0), 0) / bundles.length)
       : 0;
     const maxDay = Math.max(1, ...last7.map((d) => d.count));
-
     return {
       error: null,
       currency,
@@ -213,7 +199,6 @@ export const loader = async ({ request }) => {
 
 export default function Dashboard() {
   const d = useLoaderData();
-
   if (d.error) {
     return (
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 32px", fontFamily: "sans-serif", background: "#f6f4ff", minHeight: "100vh" }}>
@@ -226,18 +211,15 @@ export default function Dashboard() {
       </div>
     );
   }
-
   const money = (v) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency: d.currency }).format(Number(v));
   const share = d.orderCount ? Math.round((d.ordersWithBundle / d.orderCount) * 100) : 0;
-
   const cards = [
     { label: "Revenue from bundles", value: money(d.bundleRevenue), note: "This month" },
     { label: "Total orders", value: String(d.orderCount), note: "This month" },
     { label: "Bundles sold", value: String(d.bundlesSold || 0), note: "This month" },
     { label: "Average discount", value: d.avgDiscount ? d.avgDiscount + "%" : "No bundle yet", note: "Across your bundles" },
   ];
-
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 32px", fontFamily: "sans-serif", background: "#f6f4ff", minHeight: "100vh" }}>
       <div style={{ background: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #2563eb 100%)", borderRadius: "0 0 16px 16px", padding: "24px 20px", color: "#fff", margin: "0 -16px 20px" }}>
@@ -288,7 +270,7 @@ export default function Dashboard() {
         <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
           <p style={{ margin: 0, fontSize: 13, color: "#555" }}>Best selling bundle</p>
           <p style={{ margin: "8px 0 4px", fontSize: 20, fontWeight: 700, color: "#1e1b4b" }}>{d.bestBundle.name || "No bundle sold yet"}</p>
-          <p style={{ margin: 0, fontSize: 12, color: "#777" }}>{d.bestBundle.count ? d.bestBundle.count + " orders this month" : "This month"}</p>
+          <p style={{ margin: 0, fontSize: 12, color: "#777" }}>{d.bestBundle.count ? d.bestBundle.count + (d.bestBundle.count === 1 ? " order this month" : " orders this month") : "This month"}</p>
         </div>
         <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
           <p style={{ margin: 0, fontSize: 13, color: "#555" }}>Orders with a bundle</p>
@@ -298,7 +280,7 @@ export default function Dashboard() {
         <div style={{ border: "1px solid #e9e5ff", borderRadius: 14, padding: 16, background: "#fff", boxShadow: "0 4px 16px rgba(124,58,237,0.08)" }}>
           <p style={{ margin: 0, fontSize: 13, color: "#555" }}>Often bought together</p>
           <p style={{ margin: "8px 0 4px", fontSize: 20, fontWeight: 700, color: "#1e1b4b" }}>{d.bestPair.name || "No pair yet"}</p>
-          <p style={{ margin: 0, fontSize: 12, color: "#777" }}>{d.bestPair.count ? d.bestPair.count + " orders together" : "This month"}</p>
+          <p style={{ margin: 0, fontSize: 12, color: "#777" }}>{d.bestPair.count ? d.bestPair.count + (d.bestPair.count === 1 ? " order together" : " orders together") : "This month"}</p>
         </div>
       </div>
     </div>
