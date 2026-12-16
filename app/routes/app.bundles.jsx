@@ -600,7 +600,7 @@ export default function Bundles() {
         <label>
   Block title (optional) - what customers see
   <input name="blockTitle" value={blockTitle} onChange={(e) => setBlockTitle(e.target.value)} placeholder="Leave empty for automatic title" style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
-  <span style={{ display: "block", marginTop: "2px", marginBottom: "10px", fontSize: 13, color: "#666" }}>Leave empty to keep automatic title.</span>
+  <span style={{ display: "block", marginTop: "-4px", marginBottom: "10px", fontSize: 13, color: "#666" }}>Leave empty to keep automatic title.</span>
 </label>
         <label>
           Bundle type
