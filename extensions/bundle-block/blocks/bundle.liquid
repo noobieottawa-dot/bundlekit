@@ -17,7 +17,7 @@
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Mix &amp; Match - Choose {{ bundle_min }} out of {{ bundle_config.handles.size }}{% endif %}</h3>
       <p style="margin:0 0 12px;color:#555;font-size:14px;">Pick {{ bundle_min }} different products to get {{ bundle_percentage }}% off. You must pick exactly {{ bundle_min }}.</p>
     {% else %}
-      <h3 style="margin:0 0 8px;">Bundle - Save {{ bundle_percentage }}%</h3>
+      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Bundle - Save {{ bundle_percentage }}%{% endif %}</h3>
       <p style="margin:0 0 12px;color:#555;font-size:14px;">Buy these {{ bundle_config.handles.size }} products together and save {{ bundle_percentage }}%.</p>
     {% endif %}
 
