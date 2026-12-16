@@ -71,6 +71,7 @@ export const loader = async ({ request }) => {
         percentage: Number(config.percentage) || 0,
         productIds,
         bundleType: config.bundleType === "mix_match" ? "mix_match" : "fixed",
+        blockTitle: config.blockTitle || "",
         minItems: Number(config.minItems) || productIds.length,
         products: [],
       });
@@ -304,6 +305,7 @@ export const action = async ({ request }) => {
   const title = String(form.get("title") || "").trim();
   const percentage = Number(form.get("percentage"));
   const bundleType = String(form.get("bundleType") || "fixed") === "mix_match" ? "mix_match" : "fixed";
+  const blockTitle = String(form.get("blockTitle") || "").trim();
   const minItems = Number(form.get("minItems") || 0);
   const editDiscountId = String(form.get("editDiscountId") || "");
   let products = [];
@@ -326,7 +328,7 @@ export const action = async ({ request }) => {
 
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
-  const config = { productIds, percentage, bundleType, minItems: bundleType === "mix_match" ? minItems : productIds.length };
+  const config = { productIds, percentage, bundleType, blockTitle, minItems: bundleType === "mix_match" ? minItems : productIds.length };
 
   try {
     if (editDiscountId) {
@@ -427,7 +429,7 @@ export const action = async ({ request }) => {
           namespace: "bundlekit",
           key: "config",
           type: "json",
-          value: JSON.stringify({ percentage, handles, bundleType, minItems: bundleType === "mix_match" ? minItems : handles.length }),
+          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, minItems: bundleType === "mix_match" ? minItems : handles.length }),
         })),
       }
     );
@@ -475,6 +477,7 @@ export default function Bundles() {
   useEffect(() => {
     if (fetcher.data?.success && fetcher.state === "idle") {
       setEditTitle("");
+      setBlockTitle("");
       setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
@@ -498,6 +501,7 @@ export default function Bundles() {
 
   function startEdit(bundle) {
     setEditTitle(bundle.title);
+    setBlockTitle(bundle.blockTitle || "");
     setEditPercentage(bundle.percentage || 10);
     setBundleType(bundle.bundleType || "fixed");
     setMinItems(bundle.minItems || bundle.productIds.length || 3);
@@ -509,6 +513,7 @@ export default function Bundles() {
 
   function cancelEdit() {
     setEditTitle("");
+    setBlockTitle("");
     setEditPercentage(10);
     setBundleType("fixed");
     setMinItems(3);
