@@ -3,7 +3,7 @@
   {% assign bundle_percentage = bundle_config.percentage | default: 0 %}
   {% assign bundle_type = bundle_config.bundleType | default: 'fixed' %}
   {% assign bundle_min = bundle_config.minItems | default: bundle_config.handles.size %}
-{% assign block_title = bundle_config.blockTitle | default: '' %}
+{% assign block_title = bundle_config["blockTitle"] | default: '' %}
   {% if bundle_type == 'mix_match' %}
     {% assign bundle_min = bundle_min | plus: 0 %}
     {% if bundle_min < 2 %}{% assign bundle_min = 2 %}{% endif %}
