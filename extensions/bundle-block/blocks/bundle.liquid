@@ -53,7 +53,7 @@
     <p id="bundlekit-count" style="font-size:13px;color:#666;margin:8px 0;"></p>
     <p style="font-size:16px;font-weight:700;margin:8px 0;">Total: <span id="bundlekit-total">-</span></p>
     <button id="bundlekit-add" type="button" style="width:100%;padding:12px;border-radius:8px;background:{{ block_color }};color:#fff;font-weight:700;cursor:pointer;">
-      {% if bundle_type == 'mix_match' %}Add my {{ bundle_min }} products to cart{% else %}Add bundle to cart{% endif %}
+            {% if button_text != '' %}{{ button_text }}{% else %}{% if bundle_type == 'mix_match' %}Add my {{ bundle_min }} products to cart{% else %}Add bundle to cart{% endif %}{% endif %}
     </button>
     <p id="bundlekit-msg" style="font-size:13px;color:#b42318;margin:8px 0 0;display:none;"></p>
   </div>
