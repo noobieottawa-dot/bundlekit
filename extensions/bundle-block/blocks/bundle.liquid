@@ -4,6 +4,7 @@
   {% assign bundle_type = bundle_config.bundleType | default: 'fixed' %}
   {% assign bundle_min = bundle_config.minItems | default: bundle_config.handles.size %}
 {% assign block_title = bundle_config["blockTitle"] | default: '' %}
+{% assign block_color = bundle_config.blockColor | default: '#7c3aed' %}
   {% if bundle_type == 'mix_match' %}
     {% assign bundle_min = bundle_min | plus: 0 %}
     {% if bundle_min < 2 %}{% assign bundle_min = 2 %}{% endif %}
@@ -12,7 +13,7 @@
     {% assign bundle_min = bundle_config.handles.size %}
   {% endif %}
 
-  <div id="bundlekit-box" style="border:1px solid #ddd;border-radius:10px;padding:16px;margin:16px 0;">
+  <div id="bundlekit-box" style="border:2px solid {{ block_color }};border-radius:10px;padding:16px;margin:16px 0;">
     {% if bundle_type == 'mix_match' %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Mix &amp; Match - Choose {{ bundle_min }} out of {{ bundle_config.handles.size }}{% endif %}</h3>
       <p style="margin:0 0 12px;color:#555;font-size:14px;">Pick {{ bundle_min }} different products to get {{ bundle_percentage }}% off. You must pick exactly {{ bundle_min }}.</p>
@@ -48,7 +49,7 @@
 
     <p id="bundlekit-count" style="font-size:13px;color:#666;margin:8px 0;"></p>
     <p style="font-size:16px;font-weight:700;margin:8px 0;">Total: <span id="bundlekit-total">-</span></p>
-    <button id="bundlekit-add" type="button" style="width:100%;padding:12px;border-radius:8px;background:#111;color:#fff;font-weight:700;cursor:pointer;">
+    <button id="bundlekit-add" type="button" style="width:100%;padding:12px;border-radius:8px;background:{{ block_color }};color:#fff;font-weight:700;cursor:pointer;">
       {% if bundle_type == 'mix_match' %}Add my {{ bundle_min }} products to cart{% else %}Add bundle to cart{% endif %}
     </button>
     <p id="bundlekit-msg" style="font-size:13px;color:#b42318;margin:8px 0 0;display:none;"></p>
