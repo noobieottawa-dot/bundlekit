@@ -72,6 +72,7 @@ export const loader = async ({ request }) => {
         productIds,
         bundleType: config.bundleType === "mix_match" ? "mix_match" : "fixed",
         blockTitle: config.blockTitle || "",
+                blockColor: config.blockColor || "#7c3aed",
         minItems: Number(config.minItems) || productIds.length,
         products: [],
       });
@@ -306,6 +307,7 @@ export const action = async ({ request }) => {
   const percentage = Number(form.get("percentage"));
   const bundleType = String(form.get("bundleType") || "fixed") === "mix_match" ? "mix_match" : "fixed";
   const blockTitle = String(form.get("blockTitle") || "").trim();
+    const blockColor = String(form.get("blockColor") || "#7c3aed").trim();
   const minItems = Number(form.get("minItems") || 0);
   const editDiscountId = String(form.get("editDiscountId") || "");
   let products = [];
@@ -328,7 +330,7 @@ export const action = async ({ request }) => {
 
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
-  const config = { productIds, percentage, bundleType, blockTitle, minItems: bundleType === "mix_match" ? minItems : productIds.length };
+  const config = { productIds, percentage, bundleType, blockTitle, blockColor, minItems: bundleType === "mix_match" ? minItems : productIds.length };
 
   try {
     if (editDiscountId) {
@@ -429,7 +431,7 @@ export const action = async ({ request }) => {
           namespace: "bundlekit",
           key: "config",
           type: "json",
-          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, minItems: bundleType === "mix_match" ? minItems : handles.length }),
+          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, minItems: bundleType === "mix_match" ? minItems : handles.length }),
         })),
       }
     );
@@ -451,6 +453,7 @@ export default function Bundles() {
   const [products, setProducts] = useState([]);
   const [editTitle, setEditTitle] = useState("");
   const [blockTitle, setBlockTitle] = useState("");
+  const [blockColor, setBlockColor] = useState("#7c3aed");
   const [editPercentage, setEditPercentage] = useState(10);
   const [bundleType, setBundleType] = useState("fixed");
   const [minItems, setMinItems] = useState(3);
@@ -478,6 +481,7 @@ export default function Bundles() {
     if (fetcher.data?.success && fetcher.state === "idle") {
       setEditTitle("");
       setBlockTitle("");
+            setBlockColor("#7c3aed");
       setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
@@ -502,6 +506,7 @@ export default function Bundles() {
   function startEdit(bundle) {
     setEditTitle(bundle.title);
     setBlockTitle(bundle.blockTitle || "");
+        setBlockColor(bundle.blockColor || "#7c3aed");
     setEditPercentage(bundle.percentage || 10);
     setBundleType(bundle.bundleType || "fixed");
     setMinItems(bundle.minItems || bundle.productIds.length || 3);
@@ -514,6 +519,7 @@ export default function Bundles() {
   function cancelEdit() {
     setEditTitle("");
     setBlockTitle("");
+        setBlockColor("#7c3aed");
     setEditPercentage(10);
     setBundleType("fixed");
     setMinItems(3);
@@ -602,6 +608,10 @@ export default function Bundles() {
   <input name="blockTitle" value={blockTitle} onChange={(e) => setBlockTitle(e.target.value)} placeholder="Leave empty for automatic title" style={{ display: "block", width: "100%", margin: "4px 0 4px" }} />
   <span style={{ display: "block", margin: "0 0 16px 0", fontSize: 13, color: "#666" }}>Leave empty to keep automatic title.</span>
 </label>
+                <label>
+          Block color
+          <input name="blockColor" type="color" value={blockColor} onChange={(e) => setBlockColor(e.target.value)} style={{ display: "block", width: "80px", height: "40px", margin: "4px 0 16px", padding: 0, border: "none", background: "none", cursor: "pointer" }} />
+        </label>
         <label>
           Bundle type
           <select name="bundleType" value={bundleType} onChange={(e) => setBundleType(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }}>
