@@ -74,6 +74,8 @@ export const loader = async ({ request }) => {
         blockTitle: config.blockTitle || "",
                 blockColor: config.blockColor || "#7c3aed",
                 blockText: config.blockText || "",
+                buttonText: config.buttonText || "",
+        blockBgColor: config.blockBgColor || "#ffffff",
         minItems: Number(config.minItems) || productIds.length,
         products: [],
       });
@@ -310,6 +312,8 @@ export const action = async ({ request }) => {
   const blockTitle = String(form.get("blockTitle") || "").trim();
     const blockColor = String(form.get("blockColor") || "#7c3aed").trim();
     const blockText = String(form.get("blockText") || "").trim();
+    const buttonText = String(form.get("buttonText") || "").trim();
+  const blockBgColor = String(form.get("blockBgColor") || "#ffffff").trim();
   const minItems = Number(form.get("minItems") || 0);
   const editDiscountId = String(form.get("editDiscountId") || "");
   let products = [];
@@ -332,7 +336,7 @@ export const action = async ({ request }) => {
 
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
-  const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, minItems: bundleType === "mix_match" ? minItems : productIds.length };
+  const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, minItems: bundleType === "mix_match" ? minItems : productIds.length };
 
   try {
     if (editDiscountId) {
@@ -433,7 +437,7 @@ export const action = async ({ request }) => {
           namespace: "bundlekit",
           key: "config",
           type: "json",
-          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, minItems: bundleType === "mix_match" ? minItems : handles.length }),
+          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, minItems: bundleType === "mix_match" ? minItems : handles.length }),
         })),
       }
     );
@@ -457,6 +461,8 @@ export default function Bundles() {
   const [blockTitle, setBlockTitle] = useState("");
   const [blockColor, setBlockColor] = useState("#7c3aed");
   const [blockText, setBlockText] = useState("");
+  const [buttonText, setButtonText] = useState("");
+const [blockBgColor, setBlockBgColor] = useState("#ffffff");
   const [editPercentage, setEditPercentage] = useState(10);
   const [bundleType, setBundleType] = useState("fixed");
   const [minItems, setMinItems] = useState(3);
@@ -486,6 +492,8 @@ export default function Bundles() {
       setBlockTitle("");
             setBlockColor("#7c3aed");
             setBlockText("");
+            setButtonText("");
+      setBlockBgColor("#ffffff");
       setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
@@ -512,6 +520,8 @@ export default function Bundles() {
     setBlockTitle(bundle.blockTitle || "");
         setBlockColor(bundle.blockColor || "#7c3aed");
         setBlockText(bundle.blockText || "");
+        setButtonText(bundle.buttonText || "");
+    setBlockBgColor(bundle.blockBgColor || "#ffffff");
     setEditPercentage(bundle.percentage || 10);
     setBundleType(bundle.bundleType || "fixed");
     setMinItems(bundle.minItems || bundle.productIds.length || 3);
@@ -526,6 +536,8 @@ export default function Bundles() {
     setBlockTitle("");
         setBlockColor("#7c3aed");
         setBlockText("");
+        setButtonText("");
+    setBlockBgColor("#ffffff");
     setEditPercentage(10);
     setBundleType("fixed");
     setMinItems(3);
@@ -622,6 +634,15 @@ export default function Bundles() {
           Block text (optional)
           <input name="blockText" value={blockText} onChange={(e) => setBlockText(e.target.value)} placeholder="e.g. Special offer, today only!" style={{ display: "block", width: "100%", padding: "8px", margin: "4px 0 4px" }} />
           <span style={{ display: "block", fontSize: "12px", color: "#6d7175", margin: "0 0 16px 0" }}>Leave empty to keep automatic text.</span>
+        </label>
+                <label>
+          Button text (optional)
+          <input name="buttonText" value={buttonText} onChange={(e) => setButtonText(e.target.value)} placeholder="e.g. I want this deal!" style={{ display: "block", width: "100%", padding: "8px", margin: "4px 0 4px" }} />
+          <span style={{ display: "block", fontSize: "12px", color: "#6d7175", margin: "0 0 16px 0" }}>Leave empty to keep automatic button text.</span>
+        </label>
+        <label>
+          Block background color
+          <input name="blockBgColor" type="color" value={blockBgColor} onChange={(e) => setBlockBgColor(e.target.value)} style={{ display: "block", width: "80px", height: "40px", margin: "4px 0 16px", padding: 0, border: "none", background: "none", cursor: "pointer" }} />
         </label>
         <label>
           Bundle type
