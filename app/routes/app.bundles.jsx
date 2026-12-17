@@ -73,6 +73,7 @@ export const loader = async ({ request }) => {
         bundleType: config.bundleType === "mix_match" ? "mix_match" : "fixed",
         blockTitle: config.blockTitle || "",
                 blockColor: config.blockColor || "#7c3aed",
+                blockText: config.blockText || "",
         minItems: Number(config.minItems) || productIds.length,
         products: [],
       });
@@ -308,6 +309,7 @@ export const action = async ({ request }) => {
   const bundleType = String(form.get("bundleType") || "fixed") === "mix_match" ? "mix_match" : "fixed";
   const blockTitle = String(form.get("blockTitle") || "").trim();
     const blockColor = String(form.get("blockColor") || "#7c3aed").trim();
+    const blockText = String(form.get("blockText") || "").trim();
   const minItems = Number(form.get("minItems") || 0);
   const editDiscountId = String(form.get("editDiscountId") || "");
   let products = [];
@@ -330,7 +332,7 @@ export const action = async ({ request }) => {
 
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
-  const config = { productIds, percentage, bundleType, blockTitle, blockColor, minItems: bundleType === "mix_match" ? minItems : productIds.length };
+  const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, minItems: bundleType === "mix_match" ? minItems : productIds.length };
 
   try {
     if (editDiscountId) {
@@ -431,7 +433,7 @@ export const action = async ({ request }) => {
           namespace: "bundlekit",
           key: "config",
           type: "json",
-          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, minItems: bundleType === "mix_match" ? minItems : handles.length }),
+          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, minItems: bundleType === "mix_match" ? minItems : handles.length }),
         })),
       }
     );
@@ -454,6 +456,7 @@ export default function Bundles() {
   const [editTitle, setEditTitle] = useState("");
   const [blockTitle, setBlockTitle] = useState("");
   const [blockColor, setBlockColor] = useState("#7c3aed");
+  const [blockText, setBlockText] = useState("");
   const [editPercentage, setEditPercentage] = useState(10);
   const [bundleType, setBundleType] = useState("fixed");
   const [minItems, setMinItems] = useState(3);
@@ -482,6 +485,7 @@ export default function Bundles() {
       setEditTitle("");
       setBlockTitle("");
             setBlockColor("#7c3aed");
+            setBlockText("");
       setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
@@ -507,6 +511,7 @@ export default function Bundles() {
     setEditTitle(bundle.title);
     setBlockTitle(bundle.blockTitle || "");
         setBlockColor(bundle.blockColor || "#7c3aed");
+        setBlockText(bundle.blockText || "");
     setEditPercentage(bundle.percentage || 10);
     setBundleType(bundle.bundleType || "fixed");
     setMinItems(bundle.minItems || bundle.productIds.length || 3);
@@ -520,6 +525,7 @@ export default function Bundles() {
     setEditTitle("");
     setBlockTitle("");
         setBlockColor("#7c3aed");
+        setBlockText("");
     setEditPercentage(10);
     setBundleType("fixed");
     setMinItems(3);
@@ -611,6 +617,11 @@ export default function Bundles() {
                 <label>
           Block color
           <input name="blockColor" type="color" value={blockColor} onChange={(e) => setBlockColor(e.target.value)} style={{ display: "block", width: "80px", height: "40px", margin: "4px 0 16px", padding: 0, border: "none", background: "none", cursor: "pointer" }} />
+        </label>
+                <label>
+          Block text (optional)
+          <input name="blockText" value={blockText} onChange={(e) => setBlockText(e.target.value)} placeholder="e.g. Special offer, today only!" style={{ display: "block", width: "100%", padding: "8px", margin: "4px 0 4px" }} />
+          <span style={{ display: "block", fontSize: "12px", color: "#6d7175", margin: "0 0 16px 0" }}>Leave empty to keep automatic text.</span>
         </label>
         <label>
           Bundle type
