@@ -6,6 +6,8 @@
 {% assign block_title = bundle_config["blockTitle"] | default: '' %}
 {% assign block_color = bundle_config.blockColor | default: '#7c3aed' %}
 {% assign block_text = bundle_config.blockText | default: '' %}
+{% assign button_text = bundle_config.buttonText | default: '' %}
+{% assign block_bg_color = bundle_config.blockBgColor | default: '#ffffff' %}
   {% if bundle_type == 'mix_match' %}
     {% assign bundle_min = bundle_min | plus: 0 %}
     {% if bundle_min < 2 %}{% assign bundle_min = 2 %}{% endif %}
@@ -14,7 +16,7 @@
     {% assign bundle_min = bundle_config.handles.size %}
   {% endif %}
 
-  <div id="bundlekit-box" style="border:2px solid {{ block_color }};border-radius:10px;padding:16px;margin:16px 0;">
+  <div id="bundlekit-box" style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:10px;padding:16px;margin:16px 0;">
     {% if bundle_type == 'mix_match' %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Mix &amp; Match - Choose {{ bundle_min }} out of {{ bundle_config.handles.size }}{% endif %}</h3>
       <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Pick {{ bundle_min }} different products to get {{ bundle_percentage }}% off. You must pick exactly {{ bundle_min }}.{% endif %}</p>
