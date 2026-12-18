@@ -76,6 +76,8 @@ export const loader = async ({ request }) => {
                 blockText: config.blockText || "",
                 buttonText: config.buttonText || "",
         blockBgColor: config.blockBgColor || "#ffffff",
+                showBadge: config.showBadge !== false,
+        blockRadius: config.blockRadius ?? 10,
         minItems: Number(config.minItems) || productIds.length,
         products: [],
       });
@@ -314,6 +316,8 @@ export const action = async ({ request }) => {
     const blockText = String(form.get("blockText") || "").trim();
     const buttonText = String(form.get("buttonText") || "").trim();
   const blockBgColor = String(form.get("blockBgColor") || "#ffffff").trim();
+    const showBadge = form.get("showBadge") === "true";
+  const blockRadius = Number(form.get("blockRadius") || 10);
   const minItems = Number(form.get("minItems") || 0);
   const editDiscountId = String(form.get("editDiscountId") || "");
   let products = [];
@@ -336,7 +340,7 @@ export const action = async ({ request }) => {
 
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
-  const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, minItems: bundleType === "mix_match" ? minItems : productIds.length };
+  const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, minItems: bundleType === "mix_match" ? minItems : productIds.length };
 
   try {
     if (editDiscountId) {
@@ -437,7 +441,7 @@ export const action = async ({ request }) => {
           namespace: "bundlekit",
           key: "config",
           type: "json",
-          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, minItems: bundleType === "mix_match" ? minItems : handles.length }),
+          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, minItems: bundleType === "mix_match" ? minItems : handles.length }),
         })),
       }
     );
@@ -463,6 +467,8 @@ export default function Bundles() {
   const [blockText, setBlockText] = useState("");
   const [buttonText, setButtonText] = useState("");
 const [blockBgColor, setBlockBgColor] = useState("#ffffff");
+  const [showBadge, setShowBadge] = useState(true);
+const [blockRadius, setBlockRadius] = useState(10); 
   const [editPercentage, setEditPercentage] = useState(10);
   const [bundleType, setBundleType] = useState("fixed");
   const [minItems, setMinItems] = useState(3);
@@ -494,6 +500,8 @@ const [blockBgColor, setBlockBgColor] = useState("#ffffff");
             setBlockText("");
             setButtonText("");
       setBlockBgColor("#ffffff");
+            setShowBadge(true);
+      setBlockRadius(10);
       setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
@@ -522,6 +530,8 @@ const [blockBgColor, setBlockBgColor] = useState("#ffffff");
         setBlockText(bundle.blockText || "");
         setButtonText(bundle.buttonText || "");
     setBlockBgColor(bundle.blockBgColor || "#ffffff");
+        setShowBadge(bundle.showBadge !== false);
+    setBlockRadius(bundle.blockRadius ?? 10);
     setEditPercentage(bundle.percentage || 10);
     setBundleType(bundle.bundleType || "fixed");
     setMinItems(bundle.minItems || bundle.productIds.length || 3);
@@ -538,6 +548,8 @@ const [blockBgColor, setBlockBgColor] = useState("#ffffff");
         setBlockText("");
         setButtonText("");
     setBlockBgColor("#ffffff");
+        setShowBadge(true);
+    setBlockRadius(10);
     setEditPercentage(10);
     setBundleType("fixed");
     setMinItems(3);
@@ -643,6 +655,17 @@ const [blockBgColor, setBlockBgColor] = useState("#ffffff");
         <label>
           Block background color
           <input name="blockBgColor" type="color" value={blockBgColor} onChange={(e) => setBlockBgColor(e.target.value)} style={{ display: "block", width: "80px", height: "40px", margin: "4px 0 16px", padding: 0, border: "none", background: "none", cursor: "pointer" }} />
+        </label>
+                <label style={{ display: "block", margin: "0 0 16px" }}>
+          <input name="showBadge" type="checkbox" value="true" checked={showBadge} onChange={(e) => setShowBadge(e.target.checked)} /> Show discount badge (e.g. -10%)
+        </label>
+        <label>
+          Block corners
+          <select name="blockRadius" value={blockRadius} onChange={(e) => setBlockRadius(Number(e.target.value))} style={{ display: "block", width: "100%", padding: "8px", margin: "4px 0 16px" }}>
+            <option value="0">Square</option>
+            <option value="10">Rounded</option>
+            <option value="20">Very rounded</option>
+          </select>
         </label>
         <label>
           Bundle type
