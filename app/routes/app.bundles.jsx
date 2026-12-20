@@ -488,7 +488,7 @@ const [blockRadius, setBlockRadius] = useState(10);
     setTiers(tiers.map((tier, i) => (i === index ? { ...tier, [field]: Number(value) } : tier)));
   }
   function addTier() {
-    setTiers([...tiers, { quantity: 6, percentage: 30 }]);
+        const lastTier = tiers[tiers.length - 1] || { quantity: 1, percentage: 5 }; setTiers([...tiers, { quantity: Number(lastTier.quantity || 1) + 1, percentage: Math.min(90, Number(lastTier.percentage || 5) + 5) }]);
   }
   function removeTier(index) {
     setTiers(tiers.filter((_, i) => i !== index));
@@ -699,10 +699,14 @@ const [blockRadius, setBlockRadius] = useState(10);
                         <option value="quantity">Quantity tiers - buy more of the same product, save more</option>
           </select>
         </label>
-        <label>
-          Discount (%)
-          <input name="percentage" type="number" min="1" max="90" required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
-        </label>
+        {bundleType === "quantity" ? (
+  <input type="hidden" name="percentage" value={tiers[0]?.percentage || 10} />
+) : (
+  <label>
+    Discount (%)
+    <input name="percentage" type="number" min="1" max="90" required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
+  </label>
+)}
         {bundleType === "mix_match" && (
           <label>
             Customer must choose
@@ -731,7 +735,7 @@ const [blockRadius, setBlockRadius] = useState(10);
 )}
         {bundleType === "fixed" && <input type="hidden" name="minItems" value={products.length} />}
         <button type="button" onClick={pickProducts} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "8px 14px", fontWeight: 600, cursor: "pointer" }}>
-          Choose products (2 to 30)
+          {bundleType === "quantity" ? "Choose 1 product" : "Choose products (2 to 30)"}
         </button>
         <ul>
           {products.map((p) => (
