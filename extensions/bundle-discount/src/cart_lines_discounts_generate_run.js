@@ -15,10 +15,10 @@ export function cartLinesDiscountsGenerateRun(input) {
     return NO_DISCOUNT;
   }
   const { productIds, percentage } = config;
-  const bundleType = config.bundleType === "mix_match" ? "mix_match" : "fixed";
+  const bundleType = config.bundleType === "mix_match" || config.bundleType === "quantity" ? config.bundleType : "fixed";
   const valid =
     Array.isArray(productIds) &&
-    productIds.length >= 2 &&
+        productIds.length >= (bundleType === "quantity" ? 1 : 2) &&
     typeof percentage === "number" &&
     percentage > 0 &&
     percentage <= 100;
@@ -36,10 +36,23 @@ export function cartLinesDiscountsGenerateRun(input) {
       });
     }
   }
-  const targets =
-    bundleType === "mix_match"
-      ? mixMatchTargets(lines, config.minItems)
-      : fixedTargets(lines, productIds);
+    let appliedPercentage = percentage;
+  let targets;
+  if (bundleType === "quantity") {
+    const totalQty = lines.reduce((sum, l) => sum + l.quantity, 0);
+    const tiers = Array.isArray(config.tiers) ? [...config.tiers].sort((a, b) => a.quantity - b.quantity) : [];
+    let chosen = null;
+    for (const tier of tiers) {
+      if (totalQty >= tier.quantity) chosen = tier;
+    }
+    if (!chosen) return NO_DISCOUNT;
+    appliedPercentage = chosen.percentage;
+    targets = lines.map((l) => ({ cartline: { id: l.id, quantity: l.quantity } }));
+  } else if (bundleType === "mix_match") {
+    targets = mixMatchTargets(lines, config.minItems);
+  } else {
+    targets = fixedTargets(lines, productIds);
+  }
   if (!targets.length) return NO_DISCOUNT;
   return {
     operations: [
@@ -47,9 +60,9 @@ export function cartLinesDiscountsGenerateRun(input) {
         productDiscountsAdd: {
           candidates: [
             {
-              message: `Pack -${percentage}%`,
+             message: `Pack -${appliedPercentage}%`,
               targets,
-              value: { percentage: { value: percentage } },
+             value: { percentage: { value: appliedPercentage } },
             },
           ],
           selectionStrategy: "FIRST",
