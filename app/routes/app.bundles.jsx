@@ -70,7 +70,7 @@ export const loader = async ({ request }) => {
         title: discount.title,
         percentage: Number(config.percentage) || 0,
         productIds,
-        bundleType: config.bundleType === "mix_match" ? "mix_match" : "fixed",
+              bundleType: config.bundleType === "mix_match" || config.bundleType === "quantity" ? config.bundleType : "fixed",
         blockTitle: config.blockTitle || "",
                 blockColor: config.blockColor || "#7c3aed",
                 blockText: config.blockText || "",
@@ -79,6 +79,7 @@ export const loader = async ({ request }) => {
                 showBadge: config.showBadge !== false,
         blockRadius: config.blockRadius ?? 10,
         minItems: Number(config.minItems) || productIds.length,
+              tiers: Array.isArray(config.tiers) ? config.tiers : [],
         products: [],
       });
     }
@@ -310,7 +311,7 @@ export const action = async ({ request }) => {
 
   const title = String(form.get("title") || "").trim();
   const percentage = Number(form.get("percentage"));
-  const bundleType = String(form.get("bundleType") || "fixed") === "mix_match" ? "mix_match" : "fixed";
+  const rawBundleType = String(form.get("bundleType") || "fixed"); const bundleType = rawBundleType === "mix_match" || rawBundleType === "quantity" ? rawBundleType : "fixed";
   const blockTitle = String(form.get("blockTitle") || "").trim();
     const blockColor = String(form.get("blockColor") || "#7c3aed").trim();
     const blockText = String(form.get("blockText") || "").trim();
@@ -324,23 +325,27 @@ export const action = async ({ request }) => {
   let oldProductIds = [];
   try { products = JSON.parse(String(form.get("products") || "[]")); } catch { products = []; }
   try { oldProductIds = JSON.parse(String(form.get("oldProductIds") || "[]")); } catch { oldProductIds = []; }
-
+let tiers = [];
+try { tiers = JSON.parse(String(form.get("tiers") || "[]")); } catch { tiers = []; }
+tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity), percentage: Number(t.percentage) })).filter((t) => Number.isInteger(t.quantity) && t.quantity >= 2 && t.percentage >= 1 && t.percentage <= 90).sort((a, b) => a.quantity - b.quantity) : [];
   if (!title) return { error: "Give your bundle a name." };
   if (!Number.isFinite(percentage) || percentage < 1 || percentage > 90) {
     return { error: "The discount must be between 1 and 90%." };
   }
-  if (products.length < 2 || products.length > 30) {
-    return { error: "Choose between 2 and 30 products." };
+      if ((bundleType === "quantity" ? products.length < 1 : products.length < 2) || products.length > 30) {
+      return { error: bundleType === "quantity" ? "Choose 1 product for quantity tiers." : "Choose between 2 and 30 products." };
   }
   if (bundleType === "mix_match") {
     if (!Number.isInteger(minItems) || minItems < 2 || minItems > products.length) {
       return { error: "For Mix & Match, choose a number between 2 and " + products.length + "." };
     }
   }
-
+  if (bundleType === "quantity" && tiers.length < 1) {
+    return { error: "Add at least 1 quantity tier, for example Buy 2 save 10%." };
+  }
   const productIds = products.map((p) => p.id);
   const handles = products.map((p) => p.handle);
-  const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, minItems: bundleType === "mix_match" ? minItems : productIds.length };
+  const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length };
 
   try {
     if (editDiscountId) {
@@ -441,7 +446,7 @@ export const action = async ({ request }) => {
           namespace: "bundlekit",
           key: "config",
           type: "json",
-          value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, minItems: bundleType === "mix_match" ? minItems : handles.length }),
+                    value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : handles.length }),
         })),
       }
     );
@@ -472,6 +477,22 @@ const [blockRadius, setBlockRadius] = useState(10);
   const [editPercentage, setEditPercentage] = useState(10);
   const [bundleType, setBundleType] = useState("fixed");
   const [minItems, setMinItems] = useState(3);
+    const [tiers, setTiers] = useState([
+    { quantity: 2, percentage: 10 },
+    { quantity: 3, percentage: 15 },
+    { quantity: 4, percentage: 20 },
+    { quantity: 5, percentage: 25 },
+    { quantity: 10, percentage: 30 },
+  ]);
+    function updateTier(index, field, value) {
+    setTiers(tiers.map((tier, i) => (i === index ? { ...tier, [field]: Number(value) } : tier)));
+  }
+  function addTier() {
+    setTiers([...tiers, { quantity: 6, percentage: 30 }]);
+  }
+  function removeTier(index) {
+    setTiers(tiers.filter((_, i) => i !== index));
+  }
   const [editDiscountId, setEditDiscountId] = useState("");
   const [oldProductIds, setOldProductIds] = useState([]);
   const [selected, setSelected] = useState([]);
@@ -506,6 +527,7 @@ const [blockRadius, setBlockRadius] = useState(10);
       setEditPercentage(10);
       setBundleType("fixed");
       setMinItems(3);
+            setTiers([{ quantity: 2, percentage: 10 }, { quantity: 3, percentage: 15 }, { quantity: 4, percentage: 20 }, { quantity: 5, percentage: 25 }, { quantity: 10, percentage: 30 }]);
       setEditDiscountId("");
       setOldProductIds([]);
       setProducts([]);
@@ -535,6 +557,7 @@ const [blockRadius, setBlockRadius] = useState(10);
     setEditPercentage(bundle.percentage || 10);
     setBundleType(bundle.bundleType || "fixed");
     setMinItems(bundle.minItems || bundle.productIds.length || 3);
+        setTiers(bundle.tiers && bundle.tiers.length ? bundle.tiers : [{ quantity: 2, percentage: 10 }, { quantity: 3, percentage: 15 }, { quantity: 4, percentage: 20 }, { quantity: 5, percentage: 25 }, { quantity: 10, percentage: 30 }]);
     setEditDiscountId(bundle.discountId);
     setOldProductIds(bundle.productIds || []);
     setProducts(bundle.products || []);
@@ -553,6 +576,7 @@ const [blockRadius, setBlockRadius] = useState(10);
     setEditPercentage(10);
     setBundleType("fixed");
     setMinItems(3);
+        setTiers([{ quantity: 2, percentage: 10 }, { quantity: 3, percentage: 15 }, { quantity: 4, percentage: 20 }, { quantity: 5, percentage: 25 }, { quantity: 10, percentage: 30 }]);
     setEditDiscountId("");
     setOldProductIds([]);
     setProducts([]);
@@ -672,6 +696,7 @@ const [blockRadius, setBlockRadius] = useState(10);
           <select name="bundleType" value={bundleType} onChange={(e) => setBundleType(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }}>
             <option value="fixed">Fixed bundle - same products every time</option>
             <option value="mix_match">Mix &amp; Match - customer chooses</option>
+                        <option value="quantity">Quantity tiers - buy more of the same product, save more</option>
           </select>
         </label>
         <label>
@@ -685,6 +710,25 @@ const [blockRadius, setBlockRadius] = useState(10);
             <span style={{ fontSize: 13, color: "#666" }}>Example: Choose 3 out of the list below</span>
           </label>
         )}
+        {bundleType === "quantity" && (
+  <div style={{ margin: "0 0 16px" }}>
+    <input type="hidden" name="tiers" value={JSON.stringify(tiers)} />
+    <p style={{ margin: "0 0 8px", fontWeight: 600 }}>Quantity tiers</p>
+    {tiers.map((tier, index) => (
+      <div key={index} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+        <span>Buy</span>
+        <input type="number" min="2" value={tier.quantity} onChange={(e) => updateTier(index, "quantity", e.target.value)} style={{ width: 70 }} />
+        <span>save</span>
+        <input type="number" min="1" max="90" value={tier.percentage} onChange={(e) => updateTier(index, "percentage", e.target.value)} style={{ width: 70 }} />
+        <span>% off</span>
+        {tiers.length > 1 && (
+          <button type="button" onClick={() => removeTier(index)}>Remove</button>
+        )}
+      </div>
+    ))}
+    <button type="button" onClick={addTier}>+ Add tier</button>
+  </div>
+)}
         {bundleType === "fixed" && <input type="hidden" name="minItems" value={products.length} />}
         <button type="button" onClick={pickProducts} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "8px 14px", fontWeight: 600, cursor: "pointer" }}>
           Choose products (2 to 30)
@@ -703,12 +747,12 @@ const [blockRadius, setBlockRadius] = useState(10);
 <div style={{ border: "1px solid #e9e5ff", borderRadius: 12, padding: 12, marginBottom: 12, background: "#f8f7ff" }}>
   <p style={{ margin: "0 0 8px", fontWeight: 700, color: "#1e1b4b" }}>Checklist</p>
   <p style={{ margin: "4px 0", fontSize: 14 }}>{editTitle ? "✅" : "⬜"} Bundle name</p>
-  <p style={{ margin: "4px 0", fontSize: 14 }}>{products.length >= 2 ? "✅" : "⬜"} At least 2 products ({products.length})</p>
+  <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "quantity" ? products.length >= 1 : products.length >= 2) ? "✅" : "⬜"} {bundleType === "quantity" ? "At least 1 product" : "At least 2 products"} ({products.length})</p>
   <p style={{ margin: "4px 0", fontSize: 14 }}>{Number(editPercentage) >= 1 && Number(editPercentage) <= 90 ? "✅" : "⬜"} Discount between 1 and 90%</p>
-    <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType ? "✅" : "⬜"} Bundle type: {bundleType === "mix_match" ? "Mix & Match" : "Fixed"}</p>
-      <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType === "mix_match" ? (Number(minItems) >= 2 && Number(minItems) <= products.length ? "✅" : "⬜") : "✅"} {bundleType === "mix_match" ? "Mix & Match: how many to choose is set" : "Fixed: no choice needed"}</p>
+    <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType ? "✅" : "⬜"} Bundle type: {bundleType === "mix_match" ? "Mix & Match" : bundleType === "quantity" ? "Quantity tiers" : "Fixed"}</p>
+      <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType === "mix_match" ? (Number(minItems) >= 2 && Number(minItems) <= products.length ? "✅" : "⬜") : "✅"} {bundleType === "mix_match" ? "Mix & Match: how many to choose is set" : bundleType === "quantity" ? "Quantity tiers: " + tiers.length + " tier(s) set" : "Fixed: no choice needed"}</p>
 </div>
-        <button type="submit" disabled={busy || products.length < 2} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: "pointer", marginTop: 8 }}>
+        <button type="submit" disabled={busy || (bundleType === "quantity" ? products.length < 1 : products.length < 2)} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: "pointer", marginTop: 8 }}>
           {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
         </button>
         {editDiscountId && <button type="button" onClick={cancelEdit} style={{ marginLeft: 8, background: "#fff", color: "#4c1d95", border: "1px solid #ddd6fe", borderRadius: 8, padding: "10px 14px", fontWeight: 600, cursor: "pointer" }}>Cancel edit</button>}
