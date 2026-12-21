@@ -37,7 +37,7 @@
   {% for tier in bundle_tiers %}
     <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:0 0 8px;cursor:pointer;">
       <input type="radio" name="bundlekit-tier" class="bundlekit-tier" data-quantity="{{ tier.quantity }}" data-percentage="{{ tier.percentage }}" {% if forloop.first %}checked{% endif %}>
-      <span style="flex:1;font-weight:600;">Buy {{ tier.quantity }} - Save {{ tier.percentage }}%</span>
+     <span style="flex:1;font-weight:600;">Buy {{ tier.quantity }}+ - Save {{ tier.percentage }}%</span>
     </label>
   {% endfor %}
 {% endif %}
@@ -112,9 +112,9 @@
   var tierPct = parseInt(tier.getAttribute('data-percentage'),10) || 0;
   var price = parseInt(firstCheck.getAttribute('data-price'),10) || 0;
   var sumQ = price * qty;
-  var discountedQ = sumQ - Math.floor(sumQ * tierPct / 100);
+  var discountedQ = (price - Math.floor(price * tierPct / 100)) * qty;
   totalEl.textContent = formatMoney(discountedQ) + ' (was ' + formatMoney(sumQ) + ')';
-  countEl.textContent = 'Buy ' + qty + ' - Save ' + tierPct + '%';
+  countEl.textContent = 'Buy ' + qty + '+ - Save ' + tierPct + '%';
   btn.disabled = false;
   btn.style.opacity = '1';
   msgEl.style.display = 'none';
