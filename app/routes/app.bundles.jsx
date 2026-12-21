@@ -751,12 +751,12 @@ const [blockRadius, setBlockRadius] = useState(10);
 <div style={{ border: "1px solid #e9e5ff", borderRadius: 12, padding: 12, marginBottom: 12, background: "#f8f7ff" }}>
   <p style={{ margin: "0 0 8px", fontWeight: 700, color: "#1e1b4b" }}>Checklist</p>
   <p style={{ margin: "4px 0", fontSize: 14 }}>{editTitle ? "✅" : "⬜"} Bundle name</p>
-  <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "quantity" ? products.length >= 1 : products.length >= 2) ? "✅" : "⬜"} {bundleType === "quantity" ? "At least 1 product" : "At least 2 products"} ({products.length})</p>
+  <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "quantity" ? products.length === 1 : products.length >= 2) ? "✅" : "⬜"} {bundleType === "quantity" ? "Exactly 1 product" : "At least 2 products"} ({products.length})</p>
   <p style={{ margin: "4px 0", fontSize: 14 }}>{Number(editPercentage) >= 1 && Number(editPercentage) <= 90 ? "✅" : "⬜"} Discount between 1 and 90%</p>
     <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType ? "✅" : "⬜"} Bundle type: {bundleType === "mix_match" ? "Mix & Match" : bundleType === "quantity" ? "Quantity tiers" : "Fixed"}</p>
       <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType === "mix_match" ? (Number(minItems) >= 2 && Number(minItems) <= products.length ? "✅" : "⬜") : "✅"} {bundleType === "mix_match" ? "Mix & Match: how many to choose is set" : bundleType === "quantity" ? "Quantity tiers: " + tiers.length + " tier(s) set" : "Fixed: no choice needed"}</p>
 </div>
-        <button type="submit" disabled={busy || (bundleType === "quantity" ? products.length < 1 : products.length < 2)} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: "pointer", marginTop: 8 }}>
+          <button type="submit" disabled={busy || (bundleType === "quantity" ? products.length !== 1 : products.length < 2)} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: "pointer", marginTop: 8 }}>
           {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
         </button>
         {editDiscountId && <button type="button" onClick={cancelEdit} style={{ marginLeft: 8, background: "#fff", color: "#4c1d95", border: "1px solid #ddd6fe", borderRadius: 8, padding: "10px 14px", fontWeight: 600, cursor: "pointer" }}>Cancel edit</button>}
