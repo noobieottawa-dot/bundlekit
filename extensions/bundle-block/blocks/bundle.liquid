@@ -46,7 +46,7 @@
         {% if v and v.available %}
           {% assign v_variant = v.selected_or_first_available_variant %}
           <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;">
-            <input type="checkbox"
+          <input type="checkbox" {% if bundle_type == 'quantity' %}style="display:none;"{% endif %}
               class="bundlekit-check"
               data-price="{{ v_variant.price }}"
               data-variant-id="{{ v_variant.id }}"
