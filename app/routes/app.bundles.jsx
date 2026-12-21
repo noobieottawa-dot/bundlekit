@@ -617,7 +617,7 @@ const [blockRadius, setBlockRadius] = useState(10);
           <p style={{ margin: "6px 0" }}>
             {b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
             {" — "}
-            {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : `Fixed - ${b.productIds.length} products`}
+           {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : b.bundleType === "quantity" ? `Quantity tiers - ${b.productIds.length} product` : `Fixed - ${b.productIds.length} products`}
           </p>
           <p style={{ margin: "6px 0", fontSize: 13, color: (Number(b.totalWeightLb) || 0) === 0 ? "#666" : "#1a7f37" }}>
             {(Number(b.totalWeightLb) || 0) === 0
