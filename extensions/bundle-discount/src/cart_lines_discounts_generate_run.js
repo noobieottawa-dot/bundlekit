@@ -47,7 +47,7 @@ export function cartLinesDiscountsGenerateRun(input) {
     }
     if (!chosen) return NO_DISCOUNT;
     appliedPercentage = chosen.percentage;
-    targets = lines.map((l) => ({ cartline: { id: l.id, quantity: l.quantity } }));
+   targets = lines.map((l) => ({ cartLine: { id: l.id, quantity: l.quantity } }));
   } else if (bundleType === "mix_match") {
     targets = mixMatchTargets(lines, config.minItems);
   } else {
@@ -88,7 +88,7 @@ function fixedTargets(lines, productIds) {
     for (const l of lines) {
       if (l.productId !== id || remaining <= 0) continue;
       const take = Math.min(l.quantity, remaining);
-      targets.push({ cartLine: { id: l.id, quantity: take } });
+     targets.push({ cartLine: { id: l.id, quantity: take } });
       remaining -= take;
     }
   }
@@ -132,7 +132,7 @@ function mixMatchTargets(lines, minItems) {
     for (const l of g.lines) {
       if (take <= 0) break;
       const q = Math.min(l.quantity, take);
-      targets.push({ cartLine: { id: l.id, quantity: q } });
+            targets.push({ cartLine: { id: l.id, quantity: q } });
       take -= q;
     }
   }
