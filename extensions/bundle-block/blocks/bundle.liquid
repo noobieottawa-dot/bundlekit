@@ -11,6 +11,9 @@
 {% assign show_badge = bundle_config.showBadge %}
 {% assign block_radius = bundle_config.blockRadius | default: 10 %}
   {% assign bundle_tiers = bundle_config.tiers %}
+  {% assign buy_quantity = bundle_config.buyQuantity | default: 0 %}
+{% assign get_quantity = bundle_config.getQuantity | default: 0 %}
+{% assign gift_handles = bundle_config.giftHandles %}
   {% if bundle_type == 'mix_match' %}
     {% assign bundle_min = bundle_min | plus: 0 %}
     {% if bundle_min < 2 %}{% assign bundle_min = 2 %}{% endif %}
@@ -27,6 +30,9 @@
     {% elsif bundle_type == 'quantity' %}
   <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Quantity tiers - Buy more, save more{% endif %}</h3>
   <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Choose how many you want. The more you buy, the more you save.{% endif %}</p>
+{% elsif bundle_type == 'buy_x_get_y' %}
+<h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Buy {{ buy_quantity }}, Get {{ get_quantity }} - Save {{ bundle_percentage }}%{% endif %}</h3>
+<p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Pick {{ buy_quantity }} to buy and {{ get_quantity }} gift.{% endif %}</p>
 {% else %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Bundle - Save {{ bundle_percentage }}%{% endif %}</h3>
       <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Buy these {{ bundle_config.handles.size }} products together and save {{ bundle_percentage }}%.{% endif %}</p>
@@ -46,7 +52,7 @@
         {% if v and v.available %}
           {% assign v_variant = v.selected_or_first_available_variant %}
           <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;">
-          <input type="checkbox" {% if bundle_type != 'mix_match' %}style="display:none;"{% endif %}
+          <input type="checkbox" {% if bundle_type != 'mix_match' and bundle_type != 'buy_x_get_y' %}style="display:none;"{% endif %}
               class="bundlekit-check"
               data-price="{{ v_variant.price }}"
               data-variant-id="{{ v_variant.id }}"
@@ -63,6 +69,25 @@
           </label>
         {% endif %}
       {% endfor %}
+      {% if bundle_type == 'buy_x_get_y' %}
+  <p style="margin:12px 0 8px;font-weight:700;">Choose your gift:</p>
+  {% for handle in gift_handles %}
+    {% assign v = all_products[handle] %}
+    {% if v and v.available %}
+    {% assign v_variant = v.selected_or_first_available_variant %}
+    {% assign gift_discount = v_variant.price | times: bundle_percentage | divided_by: 100 %}
+    {% assign gift_price = v_variant.price | minus: gift_discount %}
+    <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:8px 0;cursor:pointer;">
+      <input type="checkbox" class="bundlekit-gift-check" data-price="{{ v_variant.price }}" data-variant-id="{{ v_variant.id }}" data-handle="{{ v.handle }}" style="width:20px;height:20px;">
+      {% if v.featured_image %}<img width="48" height="48" src="{{ v.featured_image | image_url: width: 60 }}" alt="{{ v.title | escape }}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">{% endif %}
+      <span style="flex:1;">
+        <span style="display:block;font-weight:600;">{{ v.title }}</span>
+        <span style="font-size:13px;color:#666;">{{ gift_price | money }}{% if bundle_percentage > 0 %} <s>{{ v_variant.price | money }}</s>{% endif %}</span>
+      </span>
+    </label>
+    {% endif %}
+  {% endfor %}
+{% endif %}
     </div>
 
     <p id="bundlekit-count" style="font-size:13px;color:#666;margin:8px 0;"></p>
@@ -79,9 +104,13 @@
     if(!box) return;
     var isMix = '{{ bundle_type }}' === 'mix_match';
       var isQuantity = '{{ bundle_type }}' === 'quantity';
+      var isBuyXGetY = '{{ bundle_type }}' === 'buy_x_get_y';
+  var buyQuantity = {{ buy_quantity }};
+  var getQuantity = {{ get_quantity }};
     var minItems = {{ bundle_min }};
     var pct = {{ bundle_percentage }};
     var checks = box.querySelectorAll('.bundlekit-check');
+      var giftChecks = box.querySelectorAll('.bundlekit-gift-check');
       var tierRadios = box.querySelectorAll('.bundlekit-tier');
     var totalEl = document.getElementById('bundlekit-total');
     var badgeEl = document.getElementById('bundlekit-badge');
@@ -126,6 +155,18 @@
       selected.forEach(function(c){ sum += parseInt(c.getAttribute('data-price'),10) || 0; });
     var discounted = 0;
 selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) || 0; discounted += p - Math.floor(p * pct / 100); });
+          var selectedGifts = [];
+    if(isBuyXGetY){
+      discounted = sum;
+      giftChecks.forEach(function(c){
+        if(c.checked){
+          selectedGifts.push(c);
+          var gp = parseInt(c.getAttribute('data-price'),10) || 0;
+          sum += gp;
+          discounted += gp - Math.floor(gp * pct / 100);
+        }
+      });
+    }
       if(selected.length === 0){
         totalEl.textContent = '-';
       } else {
@@ -147,7 +188,14 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
             msgEl.textContent = 'You picked too many. Please pick exactly ' + minItems + '.';
           }
         }
-      } else {
+          } else if(isBuyXGetY){
+      countEl.textContent = 'You picked ' + selected.length + ' / ' + buyQuantity + ' to buy, ' + selectedGifts.length + ' / ' + getQuantity + ' gift';
+      var okBuyGet = selected.length === buyQuantity && selectedGifts.length === getQuantity;
+      btn.disabled = !okBuyGet;
+      btn.style.opacity = okBuyGet ? '1' : '0.5';
+      msgEl.style.display = okBuyGet ? 'none' : 'block';
+      if(!okBuyGet) msgEl.textContent = 'Pick exactly ' + buyQuantity + ' to buy and ' + getQuantity + ' gift.';
+    } else {
         countEl.textContent = selected.length + ' products in this bundle';
         btn.disabled = selected.length === 0;
         btn.style.opacity = selected.length === 0 ? '0.5' : '1';
@@ -167,6 +215,32 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
         update();
       });
     });
+      if(isBuyXGetY){
+    checks.forEach(function(c){
+      c.addEventListener('change', function(){
+        var picked = [];
+        checks.forEach(function(x){ if(x.checked) picked.push(x); });
+        if(picked.length > buyQuantity){
+          c.checked = false;
+          msgEl.style.display = 'block';
+          msgEl.textContent = 'You can only pick ' + buyQuantity + ' to buy.';
+        }
+        update();
+      });
+    });
+    giftChecks.forEach(function(c){
+      c.addEventListener('change', function(){
+        var pickedGifts = [];
+        giftChecks.forEach(function(x){ if(x.checked) pickedGifts.push(x); });
+        if(pickedGifts.length > getQuantity){
+          c.checked = false;
+          msgEl.style.display = 'block';
+          msgEl.textContent = 'You can only pick ' + getQuantity + ' gift.';
+        }
+        update();
+      });
+    });
+      }
     tierRadios.forEach(function(r){
   r.addEventListener('change', function(){
     update();
@@ -187,6 +261,13 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
       var items = selected.map(function(c){
             return { id: parseInt(c.getAttribute('data-variant-id'),10), quantity: isQuantity && selectedTier() ? parseInt(selectedTier().getAttribute('data-quantity'),10) || 1 : 1 };
       });
+          if(isBuyXGetY){
+      giftChecks.forEach(function(c){
+        if(c.checked){
+          items.push({ id: parseInt(c.getAttribute('data-variant-id'),10), quantity: 1 });
+        }
+      });
+          }
       fetch('/cart/add.js', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: items }) })
       .then(function(r){ return r.json(); })
       .then(function(){
