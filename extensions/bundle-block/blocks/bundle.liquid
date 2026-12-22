@@ -29,7 +29,7 @@
   <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Choose how many you want. The more you buy, the more you save.{% endif %}</p>
 {% else %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Bundle - Save {{ bundle_percentage }}%{% endif %}</h3>
-      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Buy these {{ bundle_config.handles.size }} products together and save {{ bundle_percentage }}%.{% endif %}</p>
+      <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Buy these {{ bundle_config.handles.size }} products together and save {{ bundle_percentage }}%.{% endif %}</p>
     {% endif %}
 
     <div id="bundlekit-list">
@@ -46,7 +46,7 @@
         {% if v and v.available %}
           {% assign v_variant = v.selected_or_first_available_variant %}
           <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;">
-          <input type="checkbox" {% if bundle_type == 'quantity' %}style="display:none;"{% endif %}
+          <input type="checkbox" {% if bundle_type != 'mix_match' %}style="display:none;"{% endif %}
               class="bundlekit-check"
               data-price="{{ v_variant.price }}"
               data-variant-id="{{ v_variant.id }}"
