@@ -15,19 +15,23 @@ export function cartLinesDiscountsGenerateRun(input) {
     return NO_DISCOUNT;
   }
   const { productIds, percentage } = config;
-  const bundleType = config.bundleType === "mix_match" || config.bundleType === "quantity" ? config.bundleType : "fixed";
+ const bundleType = ["mix_match", "quantity", "buy_x_get_y"].includes(config.bundleType) ? config.bundleType : "fixed";
+    const giftProductIds = Array.isArray(config.giftProductIds) ? config.giftProductIds : [];
+  const buyQuantity = Number(config.buyQuantity) || 0;
+  const getQuantity = Number(config.getQuantity) || 0;
   const valid =
     Array.isArray(productIds) &&
-        productIds.length >= (bundleType === "quantity" ? 1 : 2) &&
+        productIds.length >= (bundleType === "quantity" || bundleType === "buy_x_get_y" ? 1 : 2) &&
     typeof percentage === "number" &&
     percentage > 0 &&
     percentage <= 100;
+    if (bundleType === "buy_x_get_y" && (!giftProductIds.length || buyQuantity < 1 || getQuantity < 1)) return NO_DISCOUNT;
   if (!valid) return NO_DISCOUNT;
   const lines = [];
   for (const line of input.cart.lines) {
     if (line.merchandise.__typename !== "ProductVariant") continue;
     const productId = line.merchandise.product.id;
-    if (productIds.includes(productId)) {
+        if (productIds.includes(productId) || (bundleType === "buy_x_get_y" && giftProductIds.includes(productId))) {
       lines.push({
         id: line.id,
         productId,
@@ -50,6 +54,32 @@ export function cartLinesDiscountsGenerateRun(input) {
    targets = lines.map((l) => ({ cartLine: { id: l.id, quantity: l.quantity } }));
   } else if (bundleType === "mix_match") {
     targets = mixMatchTargets(lines, config.minItems);
+    } else if (bundleType === "buy_x_get_y") {
+    let buyOnly = 0, giftOnly = 0, bothQty = 0;
+    for (const l of lines) {
+      const isBuy = productIds.includes(l.productId);
+      const isGift = giftProductIds.includes(l.productId);
+      if (isBuy && isGift) bothQty += l.quantity;
+      else if (isBuy) buyOnly += l.quantity;
+      else if (isGift) giftOnly += l.quantity;
+    }
+    const packs = Math.min(
+      Math.floor((buyOnly + bothQty) / buyQuantity),
+      Math.floor((giftOnly + bothQty) / getQuantity),
+      Math.floor((buyOnly + giftOnly + bothQty) / (buyQuantity + getQuantity))
+    );
+    let giftLeft = packs * getQuantity;
+    targets = [];
+    const giftLines = [
+      ...lines.filter((l) => giftProductIds.includes(l.productId) && !productIds.includes(l.productId)),
+      ...lines.filter((l) => giftProductIds.includes(l.productId) && productIds.includes(l.productId)),
+    ];
+    for (const l of giftLines) {
+      if (giftLeft <= 0) break;
+      const q = Math.min(l.quantity, giftLeft);
+      targets.push({ cartLine: { id: l.id, quantity: q } });
+      giftLeft -= q;
+    }
   } else {
     targets = fixedTargets(lines, productIds);
   }
