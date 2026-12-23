@@ -42,6 +42,7 @@ export function cartLinesDiscountsGenerateRun(input) {
   }
     let appliedPercentage = percentage;
   let targets;
+let giftTargetPrices = [];
   if (bundleType === "quantity") {
     const totalQty = lines.reduce((sum, l) => sum + l.quantity, 0);
     const tiers = Array.isArray(config.tiers) ? [...config.tiers].sort((a, b) => a.quantity - b.quantity) : [];
@@ -70,7 +71,7 @@ export function cartLinesDiscountsGenerateRun(input) {
     );
     let giftLeft = packs * getQuantity;
     targets = [];
-    const giftTargetPrices = [];
+    giftTargetPrices = [];
     const giftLines = [
       ...lines.filter((l) => giftProductIds.includes(l.productId) && !productIds.includes(l.productId)),
       ...lines.filter((l) => giftProductIds.includes(l.productId) && productIds.includes(l.productId)),
