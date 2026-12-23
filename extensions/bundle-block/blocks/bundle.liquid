@@ -14,6 +14,8 @@
   {% assign buy_quantity = bundle_config.buyQuantity | default: 0 %}
 {% assign get_quantity = bundle_config.getQuantity | default: 0 %}
 {% assign gift_handles = bundle_config.giftHandles %}
+  {% assign gift_discount_type = bundle_config.giftDiscountType | default: 'percentage' %}
+{% assign automatic_gift = bundle_config.automaticGift | default: false %}
   {% if bundle_type == 'mix_match' %}
     {% assign bundle_min = bundle_min | plus: 0 %}
     {% if bundle_min < 2 %}{% assign bundle_min = 2 %}{% endif %}
@@ -75,10 +77,20 @@
     {% assign v = all_products[handle] %}
     {% if v and v.available %}
     {% assign v_variant = v.selected_or_first_available_variant %}
-    {% assign gift_discount = v_variant.price | times: bundle_percentage | divided_by: 100 %}
-    {% assign gift_price = v_variant.price | minus: gift_discount %}
+    {% if gift_discount_type == 'fixed_price' %}
+{% assign gift_price = bundle_percentage | times: 100 | round %}
+{% if gift_price > v_variant.price %}{% assign gift_price = v_variant.price %}{% endif %}
+{% assign gift_discount = v_variant.price | minus: gift_price %}
+{% elsif gift_discount_type == 'fixed_amount' %}
+{% assign gift_discount = bundle_percentage | times: 100 | round %}
+{% if gift_discount > v_variant.price %}{% assign gift_discount = v_variant.price %}{% endif %}
+{% assign gift_price = v_variant.price | minus: gift_discount %}
+{% else %}
+{% assign gift_discount = v_variant.price | times: bundle_percentage | divided_by: 100 %}
+{% assign gift_price = v_variant.price | minus: gift_discount %}
+{% endif %}
     <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:8px 0;cursor:pointer;">
-      <input type="checkbox" class="bundlekit-gift-check" data-price="{{ v_variant.price }}" data-variant-id="{{ v_variant.id }}" data-handle="{{ v.handle }}" style="width:20px;height:20px;">
+      <input type="checkbox" class="bundlekit-gift-check" data-price="{{ v_variant.price }}" data-gift-price="{{ gift_price }}" data-variant-id="{{ v_variant.id }}" data-handle="{{ v.handle }}" style="width:20px;height:20px;">
       {% if v.featured_image %}<img width="48" height="48" src="{{ v.featured_image | image_url: width: 60 }}" alt="{{ v.title | escape }}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">{% endif %}
       <span style="flex:1;">
         <span style="display:block;font-weight:600;">{{ v.title }}</span>
@@ -107,6 +119,7 @@
       var isBuyXGetY = '{{ bundle_type }}' === 'buy_x_get_y';
   var buyQuantity = {{ buy_quantity }};
   var getQuantity = {{ get_quantity }};
+    var automaticGift = {{ automatic_gift }};
     var minItems = {{ bundle_min }};
     var pct = {{ bundle_percentage }};
     var checks = box.querySelectorAll('.bundlekit-check');
@@ -151,6 +164,12 @@
       }
       var selected = [];
       checks.forEach(function(c){ if(c.checked) selected.push(c); });
+      if(isBuyXGetY && automaticGift){
+  giftChecks.forEach(function(c, i){
+    c.checked = selected.length === buyQuantity && i < getQuantity;
+    c.disabled = true;
+  });
+      }
       var sum = 0;
       selected.forEach(function(c){ sum += parseInt(c.getAttribute('data-price'),10) || 0; });
     var discounted = 0;
@@ -163,7 +182,7 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
           selectedGifts.push(c);
           var gp = parseInt(c.getAttribute('data-price'),10) || 0;
           sum += gp;
-          discounted += gp - Math.floor(gp * pct / 100);
+          discounted += parseInt(c.getAttribute('data-gift-price'),10) || 0;
         }
       });
     }
