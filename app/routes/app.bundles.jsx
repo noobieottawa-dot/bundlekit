@@ -675,7 +675,7 @@ const [blockRadius, setBlockRadius] = useState(10);
           <input type="checkbox" checked={selected.includes(b.id)} onChange={() => toggleOne(b.id)} />
           <strong>{b.title}</strong>
           <p style={{ margin: "6px 0" }}>
-            {b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
+          {b.bundleType === "buy_x_get_y" ? b.giftDiscountType === "fixed_amount" ? `Gift -$${b.percentage} off` : b.giftDiscountType === "fixed_price" ? `Gift at $${b.percentage}` : `${b.percentage}% off gift` : b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
             {" — "}
          {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : b.bundleType === "quantity" ? `Quantity tiers - ${b.productIds.length} product` : b.bundleType === "buy_x_get_y" ? `Buy X Get Y - Buy ${b.buyQuantity}, get ${b.getQuantity} gift${b.automaticGift ? ", automatic" : ""}` : `Fixed - ${b.productIds.length} products`}
           </p>
