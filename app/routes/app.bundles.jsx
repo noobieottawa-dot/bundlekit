@@ -476,7 +476,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
           namespace: "bundlekit",
           key: "config",
           type: "json",
-       value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : handles.length, giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0 }),
+        value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : handles.length, giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false }),
         })),
       }
     );
