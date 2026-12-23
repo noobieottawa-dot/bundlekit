@@ -19,12 +19,12 @@ export function cartLinesDiscountsGenerateRun(input) {
     const giftProductIds = Array.isArray(config.giftProductIds) ? config.giftProductIds : [];
   const buyQuantity = Number(config.buyQuantity) || 0;
   const getQuantity = Number(config.getQuantity) || 0;
+  const giftDiscountType = ["fixed_amount", "fixed_price"].includes(config.giftDiscountType) ? config.giftDiscountType : "percentage";
   const valid =
     Array.isArray(productIds) &&
         productIds.length >= (bundleType === "quantity" || bundleType === "buy_x_get_y" ? 1 : 2) &&
-    typeof percentage === "number" &&
-    percentage > 0 &&
-    percentage <= 100;
+        typeof percentage === "number" &&
+    (bundleType === "buy_x_get_y" && giftDiscountType === "fixed_price" ? percentage >= 0 : bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount" ? percentage > 0 : percentage > 0 && percentage <= 100);
     if (bundleType === "buy_x_get_y" && (!giftProductIds.length || buyQuantity < 1 || getQuantity < 1)) return NO_DISCOUNT;
   if (!valid) return NO_DISCOUNT;
   const lines = [];
@@ -70,6 +70,7 @@ export function cartLinesDiscountsGenerateRun(input) {
     );
     let giftLeft = packs * getQuantity;
     targets = [];
+    const giftTargetPrices = [];
     const giftLines = [
       ...lines.filter((l) => giftProductIds.includes(l.productId) && !productIds.includes(l.productId)),
       ...lines.filter((l) => giftProductIds.includes(l.productId) && productIds.includes(l.productId)),
@@ -78,24 +79,34 @@ export function cartLinesDiscountsGenerateRun(input) {
       if (giftLeft <= 0) break;
       const q = Math.min(l.quantity, giftLeft);
       targets.push({ cartLine: { id: l.id, quantity: q } });
+      giftTargetPrices.push(l.price);
       giftLeft -= q;
     }
   } else {
     targets = fixedTargets(lines, productIds);
   }
   if (!targets.length) return NO_DISCOUNT;
+  const discountCandidates =
+  bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount"
+    ? targets.map((t, i) => ({
+        message: `Pack -$${percentage}`,
+        targets: [t],
+        value: { fixedAmount: { amount: Math.min(percentage, giftTargetPrices[i] || percentage).toFixed(2), appliesToEachItem: true } },
+      }))
+    : bundleType === "buy_x_get_y" && giftDiscountType === "fixed_price"
+      ? targets.map((t, i) => ({
+          message: `Pack gift at $${percentage}`,
+          targets: [t],
+          value: { fixedAmount: { amount: Math.max(0, (giftTargetPrices[i] || 0) - percentage).toFixed(2), appliesToEachItem: true } },
+        })).filter((c) => Number(c.value.fixedAmount.amount) > 0)
+      : [{ message: `Pack -${appliedPercentage}%`, targets, value: { percentage: { value: appliedPercentage } } }];
+if (!discountCandidates.length) return NO_DISCOUNT;
   return {
     operations: [
       {
         productDiscountsAdd: {
-          candidates: [
-            {
-             message: `Pack -${appliedPercentage}%`,
-              targets,
-             value: { percentage: { value: appliedPercentage } },
-            },
-          ],
-          selectionStrategy: "FIRST",
+          candidates: discountCandidates,
+          selectionStrategy: "ALL",
         },
       },
     ],
