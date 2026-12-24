@@ -741,7 +741,7 @@ const [blockRadius, setBlockRadius] = useState(10);
           <input name="blockBgColor" type="color" value={blockBgColor} onChange={(e) => setBlockBgColor(e.target.value)} style={{ display: "block", width: "80px", height: "40px", margin: "4px 0 16px", padding: 0, border: "none", background: "none", cursor: "pointer" }} />
         </label>
                 <label style={{ display: "block", margin: "0 0 16px" }}>
-          <input name="showBadge" type="checkbox" value="true" checked={showBadge} onChange={(e) => setShowBadge(e.target.checked)} /> Show discount badge (e.g. -10%)
+       <input name="showBadge" type="checkbox" value="true" checked={showBadge} onChange={(e) => setShowBadge(e.target.checked)} /> Show discount badge (e.g. {bundleType === "buy_x_get_y" ? (giftDiscountType === "fixed_amount" ? "-$10" : giftDiscountType === "fixed_price" ? "$10" : "-10%") : "-10%"})
         </label>
         <label>
           Block corners
