@@ -213,7 +213,7 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
       btn.disabled = !okBuyGet;
       btn.style.opacity = okBuyGet ? '1' : '0.5';
       msgEl.style.display = okBuyGet ? 'none' : 'block';
-      if(!okBuyGet) msgEl.textContent = 'Pick exactly ' + buyQuantity + ' to buy and ' + getQuantity + ' gift.';
+      if(!okBuyGet) msgEl.textContent = automaticGift ? 'Pick exactly ' + buyQuantity + ' to buy. ' + (getQuantity > 1 ? 'Gifts' : 'Gift') + ' added automatically.' : 'Pick exactly ' + buyQuantity + ' to buy and ' + getQuantity + (getQuantity > 1 ? ' gifts.' : ' gift.');
     } else {
         countEl.textContent = selected.length + ' products in this bundle';
         btn.disabled = selected.length === 0;
