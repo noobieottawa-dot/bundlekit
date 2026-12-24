@@ -33,8 +33,8 @@
   <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Quantity tiers - Buy more, save more{% endif %}</h3>
   <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Choose how many you want. The more you buy, the more you save.{% endif %}</p>
 {% elsif bundle_type == 'buy_x_get_y' %}
-<h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Buy {{ buy_quantity }}, Get {{ get_quantity }}{% if gift_discount_type == 'fixed_amount' %} - Save ${{ bundle_percentage }}{% elsif gift_discount_type == 'fixed_price' %} - Gift at ${{ bundle_percentage }}{% else %} - Save {{ bundle_percentage }}%{% endif %}{% endif %}</h3>
-<p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Pick {{ buy_quantity }} to buy and {{ get_quantity }} gift.{% endif %}</p>
+ <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Buy {{ buy_quantity }}, Get {{ get_quantity }} gift{% if get_quantity > 1 %}s{% endif %}{% if gift_discount_type == 'fixed_amount' %} - Save ${{ bundle_percentage }}{% elsif gift_discount_type == 'fixed_price' %} - Gift at ${{ bundle_percentage }}{% else %} - Save {{ bundle_percentage }}%{% endif %}{% endif %}</h3>
+ <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Pick {{ buy_quantity }} to buy and {% if automatic_gift %}get{% else %}choose{% endif %} {{ get_quantity }} gift{% if get_quantity > 1 %}s{% endif %}{% if automatic_gift %} automatically{% endif %}.{% endif %}</p>
 {% else %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Bundle - Save {{ bundle_percentage }}%{% endif %}</h3>
       <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Buy these {{ bundle_config.handles.size }} products together and save {{ bundle_percentage }}%.{% endif %}</p>
@@ -72,7 +72,7 @@
         {% endif %}
       {% endfor %}
       {% if bundle_type == 'buy_x_get_y' %}
-  <p style="margin:12px 0 8px;font-weight:700;">Choose your gift:</p>
+      <p style="margin:12px 0 8px;font-weight:700;">{% if automatic_gift %}Your gift{% if get_quantity > 1 %}s{% endif %} (automatic):{% else %}Choose your gift{% if get_quantity > 1 %}s{% endif %}:{% endif %}</p>
   {% for handle in gift_handles %}
     {% assign v = all_products[handle] %}
     {% if v and v.available %}
@@ -208,7 +208,7 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
           }
         }
           } else if(isBuyXGetY){
-      countEl.textContent = 'You picked ' + selected.length + ' / ' + buyQuantity + ' to buy, ' + selectedGifts.length + ' / ' + getQuantity + ' gift';
+      countEl.textContent = 'You picked ' + selected.length + ' / ' + buyQuantity + ' to buy, ' + selectedGifts.length + ' / ' + getQuantity + (getQuantity > 1 ? ' gifts' : ' gift');
       var okBuyGet = selected.length === buyQuantity && selectedGifts.length === getQuantity;
       btn.disabled = !okBuyGet;
       btn.style.opacity = okBuyGet ? '1' : '0.5';
@@ -254,7 +254,7 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
         if(pickedGifts.length > getQuantity){
           c.checked = false;
           msgEl.style.display = 'block';
-          msgEl.textContent = 'You can only pick ' + getQuantity + ' gift.';
+       msgEl.textContent = 'You can only pick ' + getQuantity + (getQuantity > 1 ? ' gifts.' : ' gift.');
         }
         update();
       });
