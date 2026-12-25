@@ -27,7 +27,7 @@
     {% assign bundle_min = bundle_config.handles.size %}
   {% endif %}
 
-  <div id="bundlekit-box" style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:{{ block_radius }}px;padding:16px;margin:16px 0;"> 
+  <div id="bundlekit-box-{{ block.id }}" style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:{{ block_radius }}px;padding:16px;margin:16px 0;"> 
     {% if show_badge != false %}<span id="bundlekit-badge" style="display:inline-block;background:{{ block_color }};color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;margin:0 0 8px;">{% if bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_amount' %}-${{ bundle_percentage }}{% elsif bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_price' %}${{ bundle_percentage }}{% else %}-{{ bundle_percentage }}%{% endif %}</span>{% endif %}
     {% if bundle_type == 'mix_match' %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Mix &amp; Match - Choose {{ bundle_min }} out of {{ bundle_config.handles.size }}{% endif %}</h3>
@@ -126,7 +126,7 @@
 
   <script>
   (function(){
-    var box = document.getElementById('bundlekit-box');
+    var box = document.getElementById('bundlekit-box-{{ block.id }}');
     if(!box) return;
     var isMix = '{{ bundle_type }}' === 'mix_match';
       var isQuantity = '{{ bundle_type }}' === 'quantity';
@@ -139,15 +139,14 @@
     var checks = box.querySelectorAll('.bundlekit-check');
       var giftChecks = box.querySelectorAll('.bundlekit-gift-check');
       var tierRadios = box.querySelectorAll('.bundlekit-tier');
-    var totalEl = document.getElementById('bundlekit-total');
-    var badgeEl = document.getElementById('bundlekit-badge');
-    var countEl = document.getElementById('bundlekit-count');
-    var btn = document.getElementById('bundlekit-add');
-    var msgEl = document.getElementById('bundlekit-msg');
-      var progressFill = document.getElementById('bundlekit-progress-fill');
-  var progressText = document.getElementById('bundlekit-progress-text');
-  var countdownEl = document.getElementById('bundlekit-countdown');
-
+      var totalEl = box.querySelector('#bundlekit-total');
+      var badgeEl = box.querySelector('#bundlekit-badge');
+      var countEl = box.querySelector('#bundlekit-count');
+      var btn = box.querySelector('#bundlekit-add');
+      var msgEl = box.querySelector('#bundlekit-msg');
+      var progressFill = box.querySelector('#bundlekit-progress-fill');
+    var progressText = box.querySelector('#bundlekit-progress-text');
+    var countdownEl = box.querySelector('#bundlekit-countdown');
     function formatMoney(cents){
       return (cents/100).toFixed(2);
     }
