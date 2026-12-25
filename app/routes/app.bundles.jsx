@@ -44,6 +44,10 @@ async function syncProductConfigs(admin, extraIds = []) {
     }
   }
   const allIds = [...new Set([...Object.keys(byProduct), ...extraIds])];
+    const handleData = allIds.length ? await runGraphQL(admin, `query($ids:[ID!]!){nodes(ids:$ids){... on Product{id handle}}}`, { ids: allIds }) : null;
+  const handleMap = {};
+  for (const n of handleData?.nodes || []) if (n?.id) handleMap[n.id] = n.handle;
+  for (const list of Object.values(byProduct)) for (const c of list) c.handles = (c.productIds || []).map((id) => handleMap[id]).filter(Boolean);
   const metafields = [];
   for (const pid of allIds) {
     const list = byProduct[pid] || [];
