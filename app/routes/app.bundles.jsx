@@ -757,19 +757,19 @@ const [blockRadius, setBlockRadius] = useState(10);
           Block background color
           <input name="blockBgColor" type="color" value={blockBgColor} onChange={(e) => setBlockBgColor(e.target.value)} style={{ display: "block", width: "80px", height: "40px", margin: "4px 0 16px", padding: 0, border: "none", background: "none", cursor: "pointer" }} />
         </label>
-                <label style={{ display: "block", margin: "0 0 16px" }}>
+        <label style={{ display: "block", margin: "0 0 8px" }}>
        <input name="showBadge" type="checkbox" value="true" checked={showBadge} onChange={(e) => setShowBadge(e.target.checked)} /> Show discount badge (e.g. {bundleType === "buy_x_get_y" ? (giftDiscountType === "fixed_amount" ? "-$10" : giftDiscountType === "fixed_price" ? "$10" : "-10%") : "-10%"})
         </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, margin: "0 0 8px" }}>
           <input type="checkbox" name="showProgress" value="true" checked={showProgress} onChange={(e) => setShowProgress(e.target.checked)} style={{ width: 18, height: 18 }} />
           Show progress bar
         </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
+         <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, margin: "0 0 16px" }}>
           <input type="checkbox" name="showCountdown" value="true" checked={showCountdown} onChange={(e) => setShowCountdown(e.target.checked)} style={{ width: 18, height: 18 }} />
           Show countdown
         </label>
         {showCountdown && (
-          <label style={{ display: "block", fontWeight: 600 }}>
+                    <label style={{ display: "block", fontWeight: 600, margin: "0 0 16px" }}>
             Offer end date
             <input type="datetime-local" name="offerEndDate" value={offerEndDate} onChange={(e) => setOfferEndDate(e.target.value)} style={{ display: "block", width: "100%", marginTop: 6, padding: 10, borderRadius: 8, border: "1px solid #c9cccf" }} />
           </label>
