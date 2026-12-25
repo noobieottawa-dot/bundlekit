@@ -78,6 +78,9 @@ export const loader = async ({ request }) => {
         blockBgColor: config.blockBgColor || "#ffffff",
                 showBadge: config.showBadge !== false,
         blockRadius: config.blockRadius ?? 10,
+                showProgress: config.showProgress !== false,
+        showCountdown: config.showCountdown === true,
+        offerEndDate: config.offerEndDate || "",
         minItems: Number(config.minItems) || productIds.length,
               tiers: Array.isArray(config.tiers) ? config.tiers : [],
               giftProductIds: Array.isArray(config.giftProductIds) ? config.giftProductIds : [],
@@ -378,7 +381,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
   const handles = products.map((p) => p.handle);
     const giftProductIds = giftProducts.map((p) => p.id);
   const giftHandles = giftProducts.map((p) => p.handle);
-      const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length, giftProductIds: bundleType === "buy_x_get_y" ? giftProductIds : [], giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false };
+   const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length, giftProductIds: bundleType === "buy_x_get_y" ? giftProductIds : [], giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false };
   try {
     if (editDiscountId) {
       const updateData = await runGraphQL(
@@ -478,7 +481,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
           namespace: "bundlekit",
           key: "config",
           type: "json",
-        value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : handles.length, giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false }),
+       value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : handles.length, giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false }),
         })),
       }
     );
@@ -563,6 +566,9 @@ const [blockRadius, setBlockRadius] = useState(10);
       setBlockBgColor("#ffffff");
             setShowBadge(true);
       setBlockRadius(10);
+            setShowProgress(true);
+      setShowCountdown(false);
+      setOfferEndDate("");
       setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
@@ -609,6 +615,9 @@ const [blockRadius, setBlockRadius] = useState(10);
     setBlockBgColor(bundle.blockBgColor || "#ffffff");
         setShowBadge(bundle.showBadge !== false);
     setBlockRadius(bundle.blockRadius ?? 10);
+        setShowProgress(bundle.showProgress !== false);
+    setShowCountdown(bundle.showCountdown === true);
+    setOfferEndDate(bundle.offerEndDate || "");
     setEditPercentage(bundle.percentage ?? 10);
     setBundleType(bundle.bundleType || "fixed");
     setMinItems(bundle.minItems || bundle.productIds.length || 3);
@@ -633,6 +642,9 @@ const [blockRadius, setBlockRadius] = useState(10);
     setBlockBgColor("#ffffff");
         setShowBadge(true);
     setBlockRadius(10);
+        setShowProgress(true);
+    setShowCountdown(false);
+    setOfferEndDate("");
     setEditPercentage(10);
     setBundleType("fixed");
     setMinItems(3);
