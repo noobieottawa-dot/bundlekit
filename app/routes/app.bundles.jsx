@@ -78,6 +78,9 @@ export const loader = async ({ request }) => {
         blockBgColor: config.blockBgColor || "#ffffff",
                 showBadge: config.showBadge !== false,
         blockRadius: config.blockRadius ?? 10,
+                showProgress: config.showProgress !== false,
+        showCountdown: config.showCountdown === true,
+        offerEndDate: config.offerEndDate || "",
         minItems: Number(config.minItems) || productIds.length,
               tiers: Array.isArray(config.tiers) ? config.tiers : [],
               giftProductIds: Array.isArray(config.giftProductIds) ? config.giftProductIds : [],
@@ -325,6 +328,9 @@ export const action = async ({ request }) => {
  const buttonText = String(form.get("buttonText") || "").trim();
   const blockBgColor = String(form.get("blockBgColor") || "#ffffff").trim();
     const showBadge = form.get("showBadge") === "true";
+    const showProgress = form.get("showProgress") === "true";
+  const showCountdown = form.get("showCountdown") === "true";
+  const offerEndDate = String(form.get("offerEndDate") || "");
   const blockRadius = Number(form.get("blockRadius") || 10);
   const minItems = Number(form.get("minItems") || 0);
     const buyQuantity = Number(form.get("buyQuantity") || 0);
@@ -375,8 +381,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
   const handles = products.map((p) => p.handle);
     const giftProductIds = giftProducts.map((p) => p.id);
   const giftHandles = giftProducts.map((p) => p.handle);
-    const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length, giftProductIds: bundleType === "buy_x_get_y" ? giftProductIds : [], giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false };
-
+   const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length, giftProductIds: bundleType === "buy_x_get_y" ? giftProductIds : [], giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false };
   try {
     if (editDiscountId) {
       const updateData = await runGraphQL(
@@ -476,7 +481,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
           namespace: "bundlekit",
           key: "config",
           type: "json",
-        value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : handles.length, giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false }),
+       value: JSON.stringify({ percentage, handles, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : handles.length, giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false }),
         })),
       }
     );
@@ -504,6 +509,9 @@ export default function Bundles() {
 const [blockBgColor, setBlockBgColor] = useState("#ffffff");
   const [showBadge, setShowBadge] = useState(true);
 const [blockRadius, setBlockRadius] = useState(10); 
+    const [showProgress, setShowProgress] = useState(true);
+  const [showCountdown, setShowCountdown] = useState(false);
+  const [offerEndDate, setOfferEndDate] = useState("");
   const [editPercentage, setEditPercentage] = useState(10);
   const [bundleType, setBundleType] = useState("fixed");
   const [minItems, setMinItems] = useState(3);
@@ -558,6 +566,9 @@ const [blockRadius, setBlockRadius] = useState(10);
       setBlockBgColor("#ffffff");
             setShowBadge(true);
       setBlockRadius(10);
+            setShowProgress(true);
+      setShowCountdown(false);
+      setOfferEndDate("");
       setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
@@ -604,6 +615,9 @@ const [blockRadius, setBlockRadius] = useState(10);
     setBlockBgColor(bundle.blockBgColor || "#ffffff");
         setShowBadge(bundle.showBadge !== false);
     setBlockRadius(bundle.blockRadius ?? 10);
+        setShowProgress(bundle.showProgress !== false);
+    setShowCountdown(bundle.showCountdown === true);
+    setOfferEndDate(bundle.offerEndDate || "");
     setEditPercentage(bundle.percentage ?? 10);
     setBundleType(bundle.bundleType || "fixed");
     setMinItems(bundle.minItems || bundle.productIds.length || 3);
@@ -628,6 +642,9 @@ const [blockRadius, setBlockRadius] = useState(10);
     setBlockBgColor("#ffffff");
         setShowBadge(true);
     setBlockRadius(10);
+        setShowProgress(true);
+    setShowCountdown(false);
+    setOfferEndDate("");
     setEditPercentage(10);
     setBundleType("fixed");
     setMinItems(3);
@@ -740,9 +757,24 @@ const [blockRadius, setBlockRadius] = useState(10);
           Block background color
           <input name="blockBgColor" type="color" value={blockBgColor} onChange={(e) => setBlockBgColor(e.target.value)} style={{ display: "block", width: "80px", height: "40px", margin: "4px 0 16px", padding: 0, border: "none", background: "none", cursor: "pointer" }} />
         </label>
-                <label style={{ display: "block", margin: "0 0 16px" }}>
+        <label style={{ display: "block", margin: "0 0 8px" }}>
        <input name="showBadge" type="checkbox" value="true" checked={showBadge} onChange={(e) => setShowBadge(e.target.checked)} /> Show discount badge (e.g. {bundleType === "buy_x_get_y" ? (giftDiscountType === "fixed_amount" ? "-$10" : giftDiscountType === "fixed_price" ? "$10" : "-10%") : "-10%"})
         </label>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, margin: "0 0 8px" }}>
+          <input type="checkbox" name="showProgress" value="true" checked={showProgress} onChange={(e) => setShowProgress(e.target.checked)} style={{ width: 18, height: 18 }} />
+          Show progress bar
+        </label>
+         <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, margin: "0 0 16px" }}>
+          <input type="checkbox" name="showCountdown" value="true" checked={showCountdown} onChange={(e) => setShowCountdown(e.target.checked)} style={{ width: 18, height: 18 }} />
+          Show countdown
+        </label>
+        {showCountdown && (
+                    <label style={{ display: "block", fontWeight: 600, margin: "0 0 16px" }}>
+            Offer end date
+            <input type="datetime-local" name="offerEndDate" value={offerEndDate} onChange={(e) => setOfferEndDate(e.target.value)} style={{ display: "block", width: "100%", marginTop: 6, padding: 10, borderRadius: 8, border: "1px solid #c9cccf" }} />
+          </label>
+        )}
+        {!showCountdown && <input type="hidden" name="offerEndDate" value={offerEndDate} />}
         <label>
           Block corners
           <select name="blockRadius" value={blockRadius} onChange={(e) => setBlockRadius(Number(e.target.value))} style={{ display: "block", width: "100%", padding: "8px", margin: "4px 0 16px" }}>
