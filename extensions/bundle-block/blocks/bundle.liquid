@@ -1,4 +1,6 @@
-{% assign bundle_config = product.metafields.bundlekit.config.value %}
+{% assign bundle_configs = product.metafields.bundlekit.configs.value %}
+{% for bundle_config in bundle_configs %}
+{% assign bundle_index = forloop.index %}
 {% if bundle_config and bundle_config.handles.size > 0 %}
   {% assign bundle_percentage = bundle_config.percentage | default: 0 %}
   {% assign bundle_type = bundle_config.bundleType | default: 'fixed' %}
@@ -27,7 +29,7 @@
     {% assign bundle_min = bundle_config.handles.size %}
   {% endif %}
 
-  <div id="bundlekit-box-{{ block.id }}" style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:{{ block_radius }}px;padding:16px;margin:16px 0;"> 
+  <div id="bundlekit-box-{{ block.id }}-{{ bundle_index }}" style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:{{ block_radius }}px;padding:16px;margin:16px 0;"> 
     {% if show_badge != false %}<span id="bundlekit-badge" style="display:inline-block;background:{{ block_color }};color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;margin:0 0 8px;">{% if bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_amount' %}-${{ bundle_percentage }}{% elsif bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_price' %}${{ bundle_percentage }}{% else %}-{{ bundle_percentage }}%{% endif %}</span>{% endif %}
     {% if bundle_type == 'mix_match' %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Mix &amp; Match - Choose {{ bundle_min }} out of {{ bundle_config.handles.size }}{% endif %}</h3>
@@ -58,7 +60,7 @@
       {% if bundle_type == 'quantity' %}
   {% for tier in bundle_tiers %}
     <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:0 0 8px;cursor:pointer;">
-      <input type="radio" name="bundlekit-tier" class="bundlekit-tier" data-quantity="{{ tier.quantity }}" data-percentage="{{ tier.percentage }}" {% if forloop.first %}checked{% endif %}>
+      <input type="radio" name="bundlekit-tier-{{ block.id }}-{{ bundle_index }}" class="bundlekit-tier" data-quantity="{{ tier.quantity }}" data-percentage="{{ tier.percentage }}" {% if forloop.first %}checked{% endif %}>
    {% assign next_tier = bundle_tiers[forloop.index] %}{% assign qty_plus_one = tier.quantity | plus: 1 %}<span style="flex:1;font-weight:600;">Buy {{ tier.quantity }}{% if next_tier == nil or next_tier.quantity > qty_plus_one %}+{% endif %} - Save {{ tier.percentage }}%</span>
     </label>
   {% endfor %}
@@ -126,7 +128,7 @@
 
   <script>
   (function(){
-    var box = document.getElementById('bundlekit-box-{{ block.id }}');
+    var box = document.getElementById('bundlekit-box-{{ block.id }}-{{ bundle_index }}');
     if(!box) return;
     var isMix = '{{ bundle_type }}' === 'mix_match';
       var isQuantity = '{{ bundle_type }}' === 'quantity';
@@ -357,6 +359,7 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
   })();
   </script>
 {% endif %}
+  {% endfor %}
 {% schema %}
 {
   "name": "Bundlekit",
