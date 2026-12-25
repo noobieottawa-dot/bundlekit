@@ -20,6 +20,43 @@ function parseConfig(value) {
     return {};
   }
 }
+async function syncProductConfigs(admin, extraIds = []) {
+  const data = await runGraphQL(admin, `#graphql
+    query SyncBundles {
+      discountNodes(first: 50) {
+        nodes {
+          id
+          metafields(first: 20) { nodes { namespace key value } }
+          discount { ... on DiscountAutomaticApp { title } }
+        }
+      }
+    }`);
+  const byProduct = {};
+  for (const node of data?.discountNodes?.nodes || []) {
+    if (!node.discount) continue;
+    if (!node.id.includes("DiscountAutomaticNode")) continue;
+    const mf = (node.metafields?.nodes || []).find((m) => m.key === "config" && (m.namespace === "$app:bundle" || m.namespace === "app:bundle" || m.namespace.endsWith("--bundle")));
+    const cfg = parseConfig(mf?.value);
+    const ids = Array.isArray(cfg.productIds) ? cfg.productIds : [];
+    for (const pid of ids) {
+      if (!byProduct[pid]) byProduct[pid] = [];
+      byProduct[pid].push({ ...cfg, discountId: node.id, title: node.discount.title });
+    }
+  }
+  const allIds = [...new Set([...Object.keys(byProduct), ...extraIds])];
+  const metafields = [];
+  for (const pid of allIds) {
+    const list = byProduct[pid] || [];
+    metafields.push({ ownerId: pid, namespace: "bundlekit", key: "configs", type: "json", value: JSON.stringify(list) });
+    metafields.push({ ownerId: pid, namespace: "bundlekit", key: "config", type: "json", value: JSON.stringify(list[0] || { percentage: 0, handles: [] }) });
+  }
+  for (let i = 0; i < metafields.length; i += 25) {
+    await runGraphQL(admin, `#graphql
+      mutation SyncMeta($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) { userErrors { field message } }
+      }`, { metafields: metafields.slice(i, i + 25) });
+  }
+}
 
 export const loader = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
@@ -211,6 +248,7 @@ export const action = async ({ request }) => {
         });
         updated++;
       }
+       await syncProductConfigs(admin);
       return { success: true, message: updated + " bundle(s) updated to " + percentage + "%." };
     } catch (e) {
       return { error: e.message || "Bulk update failed." };
@@ -233,6 +271,7 @@ export const action = async ({ request }) => {
           }
         }`);
       let deleted = 0;
+      let deletedProductIds = [];
       for (const node of data?.discountNodes?.nodes || []) {
         if (!ids.includes(node.id)) continue;
         if (!node.id.includes("DiscountAutomaticNode")) continue;
@@ -255,9 +294,11 @@ export const action = async ({ request }) => {
               value: JSON.stringify({ percentage: 0, handles: [] }),
             })),
           });
-        }
+         deletedProductIds.push(...productIds);
+        } 
         deleted++;
       }
+      await syncProductConfigs(admin, deletedProductIds);
       return { success: true, deleted: true, message: deleted + " bundle(s) deleted." };
     } catch (e) {
       return { error: e.message || "Bulk delete failed." };
@@ -312,6 +353,7 @@ export const action = async ({ request }) => {
           return { error: "Discount deleted, but product data could not be fully cleaned: " + errors.map((e) => e.message).join(" ") };
         }
       }
+      await syncProductConfigs(admin, productIds);
       return { success: true, deleted: true, message: "Bundle deleted successfully." };
     } catch (error) {
       console.error("Delete bundle error:", error);
@@ -490,6 +532,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
       return { error: metaErrors.map((e) => e.message).join(" ") };
     }
 
+   await syncProductConfigs(admin, [...productIds, ...removedProductIds]);
     return { success: true, message: editDiscountId ? "Bundle updated successfully." : "Bundle created successfully." };
   } catch (error) {
     console.error("Bundle action error:", error);
