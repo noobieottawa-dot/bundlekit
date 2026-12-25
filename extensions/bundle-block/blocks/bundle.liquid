@@ -16,6 +16,9 @@
 {% assign gift_handles = bundle_config.giftHandles %}
   {% assign gift_discount_type = bundle_config.giftDiscountType | default: 'percentage' %}
 {% assign automatic_gift = bundle_config.automaticGift | default: false %}
+  {% assign show_progress = bundle_config.showProgress %}
+{% assign show_countdown = bundle_config.showCountdown %}
+{% assign offer_end_date = bundle_config.offerEndDate | default: '' %}
   {% if bundle_type == 'mix_match' %}
     {% assign bundle_min = bundle_min | plus: 0 %}
     {% if bundle_min < 2 %}{% assign bundle_min = 2 %}{% endif %}
@@ -38,6 +41,17 @@
 {% else %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Bundle - Save {{ bundle_percentage }}%{% endif %}</h3>
       <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Buy these {{ bundle_config.handles.size }} products together and save {{ bundle_percentage }}%.{% endif %}</p>
+    {% endif %}
+        {% if show_progress != false %}
+      <div style="margin:0 0 12px;">
+        <div style="height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden;">
+          <div id="bundlekit-progress-fill" style="height:100%;width:0%;background:{{ block_color }};border-radius:999px;transition:width .3s;"></div>
+        </div>
+        <p id="bundlekit-progress-text" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#374151;"></p>
+      </div>
+    {% endif %}
+    {% if show_countdown and offer_end_date != '' %}
+      <p id="bundlekit-countdown" data-end="{{ offer_end_date }}" style="margin:0 0 12px;font-size:14px;font-weight:700;color:{{ block_color }};"></p>
     {% endif %}
 
     <div id="bundlekit-list">
@@ -130,6 +144,9 @@
     var countEl = document.getElementById('bundlekit-count');
     var btn = document.getElementById('bundlekit-add');
     var msgEl = document.getElementById('bundlekit-msg');
+      var progressFill = document.getElementById('bundlekit-progress-fill');
+  var progressText = document.getElementById('bundlekit-progress-text');
+  var countdownEl = document.getElementById('bundlekit-countdown');
 
     function formatMoney(cents){
       return (cents/100).toFixed(2);
@@ -160,6 +177,12 @@
   btn.disabled = false;
   btn.style.opacity = '1';
   msgEl.style.display = 'none';
+              if(progressFill && progressText){
+        var maxTierQtyQ = 1;
+        tierRadios.forEach(function(r){ var q2 = parseInt(r.getAttribute('data-quantity'),10) || 1; if(q2 > maxTierQtyQ) maxTierQtyQ = q2; });
+        progressFill.style.width = Math.min(100, Math.round(qty / maxTierQtyQ * 100)) + '%';
+        progressText.textContent = qty >= maxTierQtyQ ? '✅ Discount unlocked!' : (maxTierQtyQ - qty) + ' more to unlock your discount!';
+              }
   return;
       }
       var selected = [];
@@ -191,6 +214,22 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
       } else {
         totalEl.textContent = formatMoney(discounted) + ' (was ' + formatMoney(sum) + ')';
       }
+          if(progressFill && progressText){
+      var needBar = 1;
+      var haveBar = 0;
+      if(isMix){ needBar = minItems; haveBar = selected.length; }
+      else if(isBuyXGetY){ needBar = buyQuantity + getQuantity; haveBar = selected.length + selectedGifts.length; }
+      else if(isQuantity){
+        var maxTierQty = 1;
+        tierRadios.forEach(function(r){ var q = parseInt(r.getAttribute('data-quantity'),10) || 1; if(q > maxTierQty) maxTierQty = q; });
+        needBar = maxTierQty;
+        haveBar = selectedTier() ? (parseInt(selectedTier().getAttribute('data-quantity'),10) || 1) : 1;
+      }
+      else { needBar = checks.length || 1; haveBar = selected.length; }
+      var pctBar = Math.min(100, Math.round(haveBar / needBar * 100));
+      progressFill.style.width = pctBar + '%';
+      progressText.textContent = haveBar >= needBar ? '✅ Discount unlocked!' : (needBar - haveBar) + ' more to unlock your discount!';
+          }
       if(isMix){
         countEl.textContent = 'You picked ' + selected.length + ' / ' + minItems;
         if(selected.length === minItems){
@@ -299,6 +338,22 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
         msgEl.textContent = 'Could not add to cart. Please try again.';
       });
     });
+      if(countdownEl){
+    var endTime = new Date(countdownEl.getAttribute('data-end')).getTime();
+    function tickCountdown(){
+      var diff = endTime - Date.now();
+      if(isNaN(endTime) || diff <= 0){ countdownEl.textContent = '⏰ Offer ended'; return; }
+      var s = Math.floor(diff / 1000);
+      var d = Math.floor(s / 86400);
+      var h = Math.floor(s % 86400 / 3600);
+      var m = Math.floor(s % 3600 / 60);
+      var sec = s % 60;
+      function pad(n){ return (n < 10 ? '0' : '') + n; }
+      countdownEl.textContent = '⏰ Offer ends in ' + (d > 0 ? d + 'd ' : '') + pad(h) + ':' + pad(m) + ':' + pad(sec);
+    }
+    tickCountdown();
+    setInterval(tickCountdown, 1000);
+      }
     update();
   })();
   </script>
