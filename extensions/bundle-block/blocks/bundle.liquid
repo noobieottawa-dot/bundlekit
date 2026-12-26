@@ -356,6 +356,7 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
     setInterval(tickCountdown, 1000);
       }
     update();
+    window.addEventListener('pageshow', function(){ setTimeout(update, 0); });
   })();
   </script>
 {% endif %}
