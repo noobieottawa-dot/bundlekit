@@ -187,6 +187,7 @@
   return;
       }
       var selected = [];
+      if(!isMix && !isBuyXGetY){ checks.forEach(function(c){ c.checked = true; c.disabled = true; }); }
       checks.forEach(function(c){ if(c.checked) selected.push(c); });
       if(isBuyXGetY && automaticGift){
   giftChecks.forEach(function(c, i){
