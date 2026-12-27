@@ -110,6 +110,7 @@ export const loader = async ({ request }) => {
         discountId: node.id,
         title: discount.title,
         percentage: Number(config.percentage) || 0,
+        discountType: ["percentage", "fixed_amount", "fixed_price"].includes(config.discountType) ? config.discountType : "percentage",
         productIds,
        bundleType: config.bundleType === "mix_match" || config.bundleType === "quantity" || config.bundleType === "buy_x_get_y" ? config.bundleType : "fixed",
         blockTitle: config.blockTitle || "",
@@ -853,6 +854,7 @@ const [blockRadius, setBlockRadius] = useState(10);
       <option value="fixed_amount">Fixed amount ($) - example 20 off</option>
       <option value="fixed_price">Fixed price ($) - example bundle at 99</option>
     </select>
+    <div style={{ height: 12 }} />
   </label>
 )}
         {bundleType === "quantity" ? (
