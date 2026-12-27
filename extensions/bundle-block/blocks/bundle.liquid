@@ -324,7 +324,7 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
           if(isBuyXGetY){
       giftChecks.forEach(function(c){
         if(c.checked){
-          items.push({ id: parseInt(c.getAttribute('data-variant-id'),10), quantity: 1 });
+          items.push({ id: parseInt(c.getAttribute('data-variant-id'),10), quantity: 1, properties: { _bundlekit_role: 'gift' } });
         }
       });
           }
