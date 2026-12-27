@@ -221,6 +221,7 @@ export const action = async ({ request }) => {
         const config = parseConfig(mf?.value);
         const productIds = Array.isArray(config.productIds) ? config.productIds : [];
         if (!productIds.length) continue;
+        if (config.bundleType === "quantity" || config.bundleType === "buy_x_get_y" || (config.discountType && config.discountType !== "percentage")) continue;
         const newConfig = { ...config, percentage };
         const upd = await runGraphQL(admin, `#graphql
           mutation BulkUpdate($id: ID!, $automaticAppDiscount: DiscountAutomaticAppInput!) {
@@ -382,6 +383,7 @@ export const action = async ({ request }) => {
     const buyQuantity = Number(form.get("buyQuantity") || 0);
   const getQuantity = Number(form.get("getQuantity") || 0);
     const giftDiscountType = ["percentage", "fixed_amount", "fixed_price"].includes(form.get("giftDiscountType")) ? form.get("giftDiscountType") : "percentage";
+  const discountType = ["percentage", "fixed_amount", "fixed_price"].includes(form.get("discountType")) ? form.get("discountType") : "percentage";
   const automaticGift = form.get("automaticGift") === "true";
   const editDiscountId = String(form.get("editDiscountId") || "");
   let products = [];
@@ -390,12 +392,12 @@ export const action = async ({ request }) => {
   try { oldProductIds = JSON.parse(String(form.get("oldProductIds") || "[]")); } catch { oldProductIds = []; }
 let tiers = [];
 try { tiers = JSON.parse(String(form.get("tiers") || "[]")); } catch { tiers = []; }
-tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity), percentage: Number(t.percentage) })).filter((t) => Number.isInteger(t.quantity) && t.quantity >= 2 && t.percentage >= 1 && t.percentage <= 90).sort((a, b) => a.quantity - b.quantity) : [];
+tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity), percentage: Number(t.percentage), discountType: ["percentage", "fixed_amount", "fixed_price"].includes(t.discountType) ? t.discountType : "percentage" })).filter((t) => Number.isInteger(t.quantity) && t.quantity >= 2 && (t.discountType === "fixed_price" ? t.percentage >= 0 : t.discountType === "fixed_amount" ? t.percentage > 0 : t.percentage >= 1 && t.percentage <= 90)).sort((a, b) => a.quantity - b.quantity) : [];
     let giftProducts = [];
   try { giftProducts = JSON.parse(String(form.get("giftProducts") || "[]")); } catch { giftProducts = []; }
   if (!title) return { error: "Give your bundle a name." };
       const giftValueValid = bundleType !== "buy_x_get_y"
-    ? percentage >= 1 && percentage <= 90
+    ? (bundleType === "quantity" || discountType === "fixed_price" ? percentage >= 0 : discountType === "fixed_amount" ? percentage > 0 : percentage >= 1 && percentage <= 90)
     : giftDiscountType === "percentage"
       ? percentage >= 1 && percentage <= 100
       : giftDiscountType === "fixed_amount"
@@ -427,7 +429,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
   const handles = products.map((p) => p.handle);
     const giftProductIds = giftProducts.map((p) => p.id);
   const giftHandles = giftProducts.map((p) => p.handle);
-   const config = { productIds, percentage, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length, giftProductIds: bundleType === "buy_x_get_y" ? giftProductIds : [], giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false };
+  const config = { productIds, percentage, discountType, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length, giftProductIds: bundleType === "buy_x_get_y" ? giftProductIds : [], giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false };
   try {
     if (editDiscountId) {
       const updateData = await runGraphQL(
@@ -566,19 +568,20 @@ const [blockRadius, setBlockRadius] = useState(10);
   const [buyQuantity, setBuyQuantity] = useState(2);
   const [getQuantity, setGetQuantity] = useState(1);
     const [giftDiscountType, setGiftDiscountType] = useState("percentage");
+  const [discountType, setDiscountType] = useState("percentage");
   const [automaticGift, setAutomaticGift] = useState(false);
  const [tiers, setTiers] = useState([
-    { quantity: 2, percentage: 10 },
-    { quantity: 3, percentage: 15 },
-    { quantity: 4, percentage: 20 },
-    { quantity: 5, percentage: 25 },
-    { quantity: 10, percentage: 30 },
+    { quantity: 2, percentage: 10, discountType: "percentage" },
+    { quantity: 3, percentage: 15, discountType: "percentage" },
+    { quantity: 4, percentage: 20, discountType: "percentage" },
+    { quantity: 5, percentage: 25, discountType: "percentage" },
+    { quantity: 10, percentage: 30, discountType: "percentage" },
   ]);
     function updateTier(index, field, value) {
-    setTiers(tiers.map((tier, i) => (i === index ? { ...tier, [field]: Number(value) } : tier)));
+    setTiers(tiers.map((tier, i) => (i === index ? { ...tier, [field]: field === "discountType" ? value : Number(value) } : tier)));
   }
   function addTier() {
-        const lastTier = tiers[tiers.length - 1] || { quantity: 1, percentage: 5 }; setTiers([...tiers, { quantity: Number(lastTier.quantity || 1) + 1, percentage: Math.min(90, Number(lastTier.percentage || 5) + 5) }]);
+        const lastTier = tiers[tiers.length - 1] || { quantity: 1, percentage: 5 }; setTiers([...tiers, { quantity: Number(lastTier.quantity || 1) + 1, percentage: Math.min(90, Number(lastTier.percentage || 5) + 5), discountType: "percentage" }]);
   }
   function removeTier(index) {
     setTiers(tiers.filter((_, i) => i !== index));
@@ -620,7 +623,7 @@ const [blockRadius, setBlockRadius] = useState(10);
       setEditPercentage(10);
       setBundleType("fixed");
       setMinItems(3);
-            setTiers([{ quantity: 2, percentage: 10 }, { quantity: 3, percentage: 15 }, { quantity: 4, percentage: 20 }, { quantity: 5, percentage: 25 }, { quantity: 10, percentage: 30 }]);
+      setTiers([{ quantity: 2, percentage: 10, discountType: "percentage" }, { quantity: 3, percentage: 15, discountType: "percentage" }, { quantity: 4, percentage: 20, discountType: "percentage" }, { quantity: 5, percentage: 25, discountType: "percentage" }, { quantity: 10, percentage: 30, discountType: "percentage" }]);
       setEditDiscountId("");
       setOldProductIds([]);
       setProducts([]);
@@ -628,6 +631,7 @@ const [blockRadius, setBlockRadius] = useState(10);
       setBuyQuantity(2);
       setGetQuantity(1);
      setGiftDiscountType("percentage");
+      setDiscountType("percentage");
       setAutomaticGift(false);
     }
   }, [fetcher.data, fetcher.state]);
@@ -676,6 +680,7 @@ const [blockRadius, setBlockRadius] = useState(10);
     setBuyQuantity(bundle.buyQuantity || 2);
     setGetQuantity(bundle.getQuantity || 1);
    setGiftDiscountType(bundle.giftDiscountType || "percentage");
+    setDiscountType(bundle.discountType || "percentage");
     setAutomaticGift(bundle.automaticGift === true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -703,6 +708,7 @@ const [blockRadius, setBlockRadius] = useState(10);
     setBuyQuantity(2);
     setGetQuantity(1);
     setGiftDiscountType("percentage");
+    setDiscountType("percentage");
     setAutomaticGift(false);
   }
 
@@ -739,7 +745,7 @@ const [blockRadius, setBlockRadius] = useState(10);
           <input type="checkbox" checked={selected.includes(b.id)} onChange={() => toggleOne(b.id)} />
           <strong>{b.title}</strong>
           <p style={{ margin: "6px 0" }}>
-           {b.bundleType === "buy_x_get_y" ? b.giftDiscountType === "fixed_amount" ? `Gift -$${b.percentage} off` : b.giftDiscountType === "fixed_price" ? `Gift at $${b.percentage}` : `${b.percentage}% off gift` : b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
+           {b.bundleType === "buy_x_get_y" ? b.giftDiscountType === "fixed_amount" ? `Gift -$${b.percentage} off` : b.giftDiscountType === "fixed_price" ? `Gift at $${b.percentage}` : `${b.percentage}% off gift` : b.bundleType === "quantity" && b.tiers?.length ? b.tiers.map((t) => t.discountType === "fixed_amount" ? `Buy ${t.quantity} save $${t.percentage}` : t.discountType === "fixed_price" ? `Buy ${t.quantity} fixed price $${t.percentage}` : `Buy ${t.quantity} save ${t.percentage}%`).join(" · ") : b.discountType === "fixed_amount" ? `Save $${b.percentage}` : b.discountType === "fixed_price" ? `Fixed price $${b.percentage}` : b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
             {" — "}
             {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : b.bundleType === "quantity" ? `Quantity tiers - ${b.productIds.length} product${b.productIds.length > 1 ? "s" : ""}` : b.bundleType === "buy_x_get_y" ? `Buy X Get Y - Buy ${b.buyQuantity}, get ${b.getQuantity} gift${b.getQuantity > 1 ? "s" : ""}${b.automaticGift ? ", automatic" : ""}` : `Fixed - ${b.productIds.length} products`}
           </p>
@@ -839,12 +845,22 @@ const [blockRadius, setBlockRadius] = useState(10);
             <option value="buy_x_get_y">Buy X Get Y - buy some, get a gift</option>
           </select>
         </label>
+        {(bundleType === "fixed" || bundleType === "mix_match") && (
+  <label>
+    Discount type
+    <select name="discountType" value={discountType} onChange={(e) => setDiscountType(e.target.value)} style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }}>
+      <option value="percentage">Percentage (%) - example 10% off</option>
+      <option value="fixed_amount">Fixed amount ($) - example 20 off</option>
+      <option value="fixed_price">Fixed price ($) - example bundle at 99</option>
+    </select>
+  </label>
+)}
         {bundleType === "quantity" ? (
   <input type="hidden" name="percentage" value={tiers[0]?.percentage || 10} />
 ) : (
   <label>
-   {bundleType === "buy_x_get_y" ? giftDiscountType === "fixed_amount" ? "Gift discount amount ($)" : giftDiscountType === "fixed_price" ? "Gift price ($)" : "Gift discount (%)" : "Discount (%)"}
-   <input name="percentage" type="number" min={bundleType === "buy_x_get_y" && giftDiscountType === "fixed_price" ? 0 : bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount" ? 0.01 : 1} max={bundleType === "buy_x_get_y" && giftDiscountType !== "percentage" ? undefined : bundleType === "buy_x_get_y" ? 100 : 90} step={bundleType === "buy_x_get_y" && giftDiscountType !== "percentage" ? "0.01" : "1"} required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
+   {bundleType === "buy_x_get_y" ? giftDiscountType === "fixed_amount" ? "Gift discount amount ($)" : giftDiscountType === "fixed_price" ? "Gift price ($)" : "Gift discount (%)" : discountType === "fixed_amount" ? "Discount amount ($)" : discountType === "fixed_price" ? "Bundle fixed price ($)" : "Discount (%)"}
+   <input name="percentage" type="number" min={(bundleType !== "buy_x_get_y" && discountType === "fixed_price") || (bundleType === "buy_x_get_y" && giftDiscountType === "fixed_price") ? 0 : (bundleType !== "buy_x_get_y" && discountType === "fixed_amount") || (bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount") ? 0.01 : 1} max={(bundleType !== "buy_x_get_y" && discountType !== "percentage") || (bundleType === "buy_x_get_y" && giftDiscountType !== "percentage") ? undefined : bundleType === "buy_x_get_y" ? 100 : 90} step={(bundleType !== "buy_x_get_y" && discountType !== "percentage") || (bundleType === "buy_x_get_y" && giftDiscountType !== "percentage") ? "0.01" : "1"} required value={editPercentage} onChange={(e) => setEditPercentage(e.target.value)} style={{ display: "block", width: "100%", margin: "4px 0 16px" }} />
   </label>
 )}
         {bundleType === "mix_match" && (
@@ -887,8 +903,12 @@ const [blockRadius, setBlockRadius] = useState(10);
         <span>Buy</span>
         <input type="number" min="2" value={tier.quantity} onChange={(e) => updateTier(index, "quantity", e.target.value)} style={{ width: 70 }} />
         <span>save</span>
-        <input type="number" min="1" max="90" value={tier.percentage} onChange={(e) => updateTier(index, "percentage", e.target.value)} style={{ width: 70 }} />
-        <span>% off</span>
+        <input type="number" min={tier.discountType === "fixed_price" ? 0 : tier.discountType === "fixed_amount" ? 0.01 : 1} max={!tier.discountType || tier.discountType === "percentage" ? 90 : undefined} step={!tier.discountType || tier.discountType === "percentage" ? "1" : "0.01"} value={tier.percentage} onChange={(e) => updateTier(index, "percentage", e.target.value)} style={{ width: 70 }} />
+        <select value={tier.discountType || "percentage"} onChange={(e) => updateTier(index, "discountType", e.target.value)}>
+  <option value="percentage">% off</option>
+  <option value="fixed_amount">$ off</option>
+  <option value="fixed_price">fixed price $</option>
+</select>
         {tiers.length > 1 && (
           <button type="button" onClick={() => removeTier(index)}>Remove</button>
         )}
@@ -933,7 +953,7 @@ const [blockRadius, setBlockRadius] = useState(10);
   <p style={{ margin: "4px 0", fontSize: 14 }}>{editTitle ? "✅" : "⬜"} Bundle name</p>
     <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "quantity" ? products.length === 1 : bundleType === "buy_x_get_y" ? products.length >= 1 : products.length >= 2) ? "✅" : "⬜"} {bundleType === "quantity" ? "Exactly 1 product" : bundleType === "buy_x_get_y" ? "At least 1 product to buy" : "At least 2 products"} ({products.length})</p>
     {bundleType === "buy_x_get_y" && <p style={{ margin: "4px 0", fontSize: 14 }}>{giftProducts.length >= 1 ? "✅" : "⬜"} At least 1 gift product ({giftProducts.length})</p>}
-   <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "buy_x_get_y" ? giftDiscountType === "fixed_price" ? Number(editPercentage) >= 0 : giftDiscountType === "fixed_amount" ? Number(editPercentage) > 0 : Number(editPercentage) >= 1 && Number(editPercentage) <= 100 : Number(editPercentage) >= 1 && Number(editPercentage) <= 90) ? "✅" : "⬜"} {bundleType === "buy_x_get_y" ? giftDiscountType === "fixed_amount" ? "Gift discount amount is set" : giftDiscountType === "fixed_price" ? "Gift price is set" : "Gift discount between 1 and 100%" : "Discount between 1 and 90%"}</p>
+   <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "buy_x_get_y" ? giftDiscountType === "fixed_price" ? Number(editPercentage) >= 0 : giftDiscountType === "fixed_amount" ? Number(editPercentage) > 0 : Number(editPercentage) >= 1 && Number(editPercentage) <= 100 : bundleType === "quantity" ? tiers.length > 0 && tiers.every((t) => Number(t.quantity) >= 2 && (t.discountType === "fixed_price" ? Number(t.percentage) >= 0 : t.discountType === "fixed_amount" ? Number(t.percentage) > 0 : Number(t.percentage) >= 1 && Number(t.percentage) <= 90)) : discountType === "fixed_price" ? Number(editPercentage) >= 0 : discountType === "fixed_amount" ? Number(editPercentage) > 0 : Number(editPercentage) >= 1 && Number(editPercentage) <= 90) ? "✅" : "⬜"} {bundleType === "buy_x_get_y" ? giftDiscountType === "fixed_amount" ? "Gift discount amount is set" : giftDiscountType === "fixed_price" ? "Gift price is set" : "Gift discount between 1 and 100%" : bundleType === "quantity" ? "Quantity tiers are set" : discountType === "fixed_amount" ? "Discount amount is set" : discountType === "fixed_price" ? "Bundle fixed price is set" : "Discount between 1 and 90%"}</p>
     <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType ? "✅" : "⬜"} Bundle type: {bundleType === "mix_match" ? "Mix & Match" : bundleType === "quantity" ? "Quantity tiers" : bundleType === "buy_x_get_y" ? "Buy X Get Y" : "Fixed"}</p>
    <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType === "mix_match" ? (Number(minItems) >= 2 && Number(minItems) <= products.length ? "✅" : "⬜") : bundleType === "buy_x_get_y" ? (Number(buyQuantity) >= 1 && Number(buyQuantity) <= products.length && Number(getQuantity) >= 1 && Number(getQuantity) <= giftProducts.length ? "✅" : "⬜") : "✅"} {bundleType === "mix_match" ? "Mix & Match: how many to choose is set" : bundleType === "quantity" ? "Quantity tiers: " + tiers.length + " tier(s) set" : bundleType === "buy_x_get_y" ? "Buy X Get Y: buy " + buyQuantity + " of " + products.length + ", get " + getQuantity + " of " + giftProducts.length + " gift" + (Number(getQuantity) > 1 ? "s" : "") : "Fixed: no choice needed"}</p>
 </div>
