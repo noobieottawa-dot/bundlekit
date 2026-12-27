@@ -20,7 +20,7 @@ function parseConfig(value) {
     return {};
   }
 }
-async function syncProductConfigs(admin, extraIds = []) {
+async function syncProductConfigs(admin, extraIds = [], override = null) {
   const data = await runGraphQL(admin, `#graphql
     query SyncBundles {
       discountNodes(first: 50) {
@@ -36,7 +36,7 @@ async function syncProductConfigs(admin, extraIds = []) {
     if (!node.discount) continue;
     if (!node.id.includes("DiscountAutomaticNode")) continue;
     const mf = (node.metafields?.nodes || []).find((m) => m.key === "config" && (m.namespace === "$app:bundle" || m.namespace === "app:bundle" || m.namespace.endsWith("--bundle")));
-    const cfg = parseConfig(mf?.value);
+    const cfg = override && node.id === override.id ? override.config : parseConfig(mf?.value);
     const ids = Array.isArray(cfg.productIds) ? cfg.productIds : [];
     for (const pid of ids) {
       if (!byProduct[pid]) byProduct[pid] = [];
@@ -536,7 +536,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
       return { error: metaErrors.map((e) => e.message).join(" ") };
     }
 
-   await syncProductConfigs(admin, [...productIds, ...removedProductIds]);
+   await syncProductConfigs(admin, [...productIds, ...removedProductIds], editDiscountId ? { id: editDiscountId, config } : null);
     return { success: true, message: editDiscountId ? "Bundle updated successfully." : "Bundle created successfully." };
   } catch (error) {
     console.error("Bundle action error:", error);
