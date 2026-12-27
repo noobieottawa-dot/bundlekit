@@ -41,7 +41,7 @@ export function cartLinesDiscountsGenerateRun(input) {
       });
     }
   }
-    let appliedPercentage = percentage;
+   let appliedPercentage = percentage; let appliedDiscountType = discountType; let appliedTierQuantity = 0;
   let targets;
 let giftTargetPrices = [];
   if (bundleType === "quantity") {
@@ -52,7 +52,7 @@ let giftTargetPrices = [];
       if (totalQty >= tier.quantity) chosen = tier;
     }
     if (!chosen) return NO_DISCOUNT;
-    appliedPercentage = chosen.percentage;
+    appliedPercentage = Number(chosen.percentage); appliedDiscountType = ["fixed_amount", "fixed_price"].includes(chosen.discountType) ? chosen.discountType : "percentage"; appliedTierQuantity = Number(chosen.quantity) || 0; if (!Number.isFinite(appliedPercentage) || (appliedDiscountType === "fixed_price" ? appliedPercentage < 0 : appliedDiscountType === "fixed_amount" ? appliedPercentage <= 0 : appliedPercentage <= 0 || appliedPercentage > 90)) return NO_DISCOUNT;
    targets = lines.map((l) => ({ cartLine: { id: l.id, quantity: l.quantity } }));
   } else if (bundleType === "mix_match") {
     targets = mixMatchTargets(lines, config.minItems);
@@ -88,7 +88,8 @@ let giftTargetPrices = [];
     targets = fixedTargets(lines, productIds);
   }
   if (!targets.length) return NO_DISCOUNT;
-  const packCount = bundleType === "mix_match" ? Math.max(1, Math.floor(targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) / Math.max(1, Number(config.minItems) || 1))) : bundleType === "quantity" ? 1 : Math.max(1, Math.min(...targets.map((t) => t.cartLine.quantity)));
+  const packCount = bundleType === "mix_match" ? Math.max(1, Math.floor(targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) / Math.max(1, Number(config.minItems) || 1))) : bundleType === "quantity" ? Math.max(1, Math.floor(targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) / Math.max(1, appliedTierQuantity))) : Math.max(1, Math.min(...targets.map((t) => t.cartLine.quantity)));
+  if (bundleType === "quantity" && appliedDiscountType === "fixed_price") { let left = packCount * appliedTierQuantity; targets = targets.map((t) => { const q = Math.min(t.cartLine.quantity, left); left -= q; return { cartLine: { id: t.cartLine.id, quantity: q } }; }).filter((t) => t.cartLine.quantity > 0); } const targetSubtotal = targets.reduce((sum, t) => { const l = lines.find((x) => x.id === t.cartLine.id); return sum + (l ? l.price * t.cartLine.quantity : 0); }, 0);
   const discountCandidates =
   bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount"
     ? targets.map((t, i) => ({
@@ -102,8 +103,10 @@ let giftTargetPrices = [];
           targets: [t],
           value: { fixedAmount: { amount: Math.max(0, (giftTargetPrices[i] || 0) - percentage).toFixed(2), appliesToEachItem: true } },
         })).filter((c) => Number(c.value.fixedAmount.amount) > 0)
-      : bundleType !== "buy_x_get_y" && discountType === "fixed_amount"
-? [{ message: `Pack -$${appliedPercentage}`, targets, value: { fixedAmount: { amount: (appliedPercentage * packCount).toFixed(2), appliesToEachItem: false } } }]
+      : bundleType !== "buy_x_get_y" && appliedDiscountType === "fixed_amount"
+? [{ message: `Pack -$${appliedPercentage}`, targets, value: { fixedAmount: { amount: Math.min(appliedPercentage * packCount, targetSubtotal).toFixed(2), appliesToEachItem: false } } }]
+: bundleType !== "buy_x_get_y" && appliedDiscountType === "fixed_price"
+? [{ message: `Pack fixed price $${appliedPercentage}`, targets, value: { fixedAmount: { amount: Math.max(0, targetSubtotal - appliedPercentage * packCount).toFixed(2), appliesToEachItem: false } } }].filter((c) => Number(c.value.fixedAmount.amount) > 0)
 : [{ message: `Pack -${appliedPercentage}%`, targets, value: { percentage: { value: appliedPercentage } } }];
 if (!discountCandidates.length) return NO_DISCOUNT;
   return {
