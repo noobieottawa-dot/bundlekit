@@ -20,11 +20,12 @@ export function cartLinesDiscountsGenerateRun(input) {
   const buyQuantity = Number(config.buyQuantity) || 0;
   const getQuantity = Number(config.getQuantity) || 0;
   const giftDiscountType = ["fixed_amount", "fixed_price"].includes(config.giftDiscountType) ? config.giftDiscountType : "percentage";
+  const discountType = ["fixed_amount", "fixed_price"].includes(config.discountType) ? config.discountType : "percentage";
   const valid =
     Array.isArray(productIds) &&
         productIds.length >= (bundleType === "quantity" || bundleType === "buy_x_get_y" ? 1 : 2) &&
         typeof percentage === "number" &&
-    (bundleType === "buy_x_get_y" && giftDiscountType === "fixed_price" ? percentage >= 0 : bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount" ? percentage > 0 : percentage > 0 && percentage <= 100);
+     (bundleType === "quantity" ? true : bundleType === "buy_x_get_y" && giftDiscountType === "fixed_price" ? percentage >= 0 : bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount" ? percentage > 0 : bundleType !== "buy_x_get_y" && discountType === "fixed_price" ? percentage >= 0 : bundleType !== "buy_x_get_y" && discountType === "fixed_amount" ? percentage > 0 : percentage > 0 && percentage <= 100);
     if (bundleType === "buy_x_get_y" && (!giftProductIds.length || buyQuantity < 1 || getQuantity < 1)) return NO_DISCOUNT;
   if (!valid) return NO_DISCOUNT;
   const lines = [];
@@ -87,6 +88,7 @@ let giftTargetPrices = [];
     targets = fixedTargets(lines, productIds);
   }
   if (!targets.length) return NO_DISCOUNT;
+  const packCount = bundleType === "mix_match" ? Math.max(1, Math.floor(targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) / Math.max(1, Number(config.minItems) || 1))) : bundleType === "quantity" ? 1 : Math.max(1, Math.min(...targets.map((t) => t.cartLine.quantity)));
   const discountCandidates =
   bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount"
     ? targets.map((t, i) => ({
@@ -100,7 +102,9 @@ let giftTargetPrices = [];
           targets: [t],
           value: { fixedAmount: { amount: Math.max(0, (giftTargetPrices[i] || 0) - percentage).toFixed(2), appliesToEachItem: true } },
         })).filter((c) => Number(c.value.fixedAmount.amount) > 0)
-      : [{ message: `Pack -${appliedPercentage}%`, targets, value: { percentage: { value: appliedPercentage } } }];
+      : bundleType !== "buy_x_get_y" && discountType === "fixed_amount"
+? [{ message: `Pack -$${appliedPercentage}`, targets, value: { fixedAmount: { amount: (appliedPercentage * packCount).toFixed(2), appliesToEachItem: false } } }]
+: [{ message: `Pack -${appliedPercentage}%`, targets, value: { percentage: { value: appliedPercentage } } }];
 if (!discountCandidates.length) return NO_DISCOUNT;
   return {
     operations: [
