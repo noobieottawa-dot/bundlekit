@@ -945,7 +945,7 @@ const [blockRadius, setBlockRadius] = useState(10);
         </div>
       )}
         {bundleType === "mix_match" && products.length >= 2 && (
-          <p style={{ fontSize: 13, color: "#666" }}>Mix &amp; Match: customer will pick {minItems} different products out of {products.length} to get -{editPercentage}% off.</p>
+          <p style={{ fontSize: 13, color: "#666" }}>Mix &amp; Match: customer will pick {minItems} different products out of {products.length} {discountType === "fixed_amount" ? `to save $${editPercentage}.` : discountType === "fixed_price" ? `for a fixed price of $${editPercentage}.` : `to get -${editPercentage}% off.`}</p>
         )}
         {editDiscountId && <p style={{ fontSize: 13, color: "#666" }}>You are editing an existing bundle. Your current products and discount have been loaded. You can change them before saving.</p>}
         <input type="hidden" name="products" value={JSON.stringify(products)} />
