@@ -1,8 +1,8 @@
 {
-  "name": "bundlekit-pos",
-  "tile_heading": "Grille intelligente POS",
-  "tile_subheading": "Extension {{flavor}}",
-  "modal_heading": "Fenêtre modale POS",
-  "welcome": "Bienvenue dans l'extension {{flavor}}"
+  "name": "Bundlekit",
+  "tile_heading": "Bundlekit",
+  "tile_subheading": "Ajouter un pack",
+  "modal_heading": "Packs Bundlekit",
+  "welcome": "Scannez les produits du pack. La remise Bundlekit s'applique automatiquement."
 }
 

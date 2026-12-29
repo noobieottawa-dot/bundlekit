@@ -6,7 +6,7 @@ type = "ui_extension"
 name = "t:name"
 uid = "7be321c9-99be-d557-7a54-375856c8e450073ef902"
 handle = "bundlekit-pos"
-description = "A preact POS UI extension"
+description = "Bundlekit"
 
 # module: file that contains your extension’s source code
 # target: location where your extension appears in POS
