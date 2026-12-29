@@ -86,6 +86,24 @@ export const loader = async ({ request }) => {
 
   return Response.json(
     { bundles },
-    { headers: { "Access-Control-Allow-Origin": "*" } }
+   { headers: {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+} }
   );
+};
+
+export const action = async ({ request }) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      },
+    });
+  }
+  return Response.json({ error: "Method not allowed" }, { status: 405 });
 };

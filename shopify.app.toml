@@ -30,4 +30,4 @@ scopes = "read_products,write_products,write_discounts,read_orders"
 redirect_urls = [ "https://bundlekit.onrender.com/api/auth" ]
 
 [network_access]
-allowed_sources = []
+allowed_sources = ["https://bundlekit.onrender.com"]
