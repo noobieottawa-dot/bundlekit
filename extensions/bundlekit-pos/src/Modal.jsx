@@ -15,10 +15,7 @@ function Extension() {
 
   async function load() {
     try {
-      const token = await shopify.session.getSessionToken();
-      const res = await fetch('https://bundlekit.onrender.com/api/pos-bundles', {
-        headers: {Authorization: `Bearer ${token}`},
-      });
+      const res = await fetch('/api/pos-bundles');
       const data = await res.json();
       setBundles(data.bundles || []);
       setStatus((data.bundles || []).length ? '' : 'No bundle found.');
