@@ -45,15 +45,19 @@ export function cartLinesDiscountsGenerateRun(input) {
   let targets;
 let giftTargetPrices = [];
   if (bundleType === "quantity") {
-    const totalQty = lines.reduce((sum, l) => sum + l.quantity, 0);
-    const tiers = Array.isArray(config.tiers) ? [...config.tiers].sort((a, b) => a.quantity - b.quantity) : [];
-    let chosen = null;
-    for (const tier of tiers) {
-      if (totalQty >= tier.quantity) chosen = tier;
-    }
-    if (!chosen) return NO_DISCOUNT;
-    appliedPercentage = Number(chosen.percentage); appliedDiscountType = ["fixed_amount", "fixed_price"].includes(chosen.discountType) ? chosen.discountType : "percentage"; appliedTierQuantity = Number(chosen.quantity) || 0; if (!Number.isFinite(appliedPercentage) || (appliedDiscountType === "fixed_price" ? appliedPercentage < 0 : appliedDiscountType === "fixed_amount" ? appliedPercentage <= 0 : appliedPercentage <= 0 || appliedPercentage > 90)) return NO_DISCOUNT;
-   targets = lines.map((l) => ({ cartLine: { id: l.id, quantity: l.quantity } }));
+        const tiers = Array.isArray(config.tiers) ? config.tiers : [];
+    const candidates = quantityCandidates(lines, tiers);
+    if (!candidates) return NO_DISCOUNT;
+    return {
+      operations: [
+        {
+          productDiscountsAdd: {
+            selectionStrategy: "ALL",
+            candidates,
+          },
+        },
+      ],
+    };
   } else if (bundleType === "mix_match") {
     targets = mixMatchTargets(lines, config.minItems);
     } else if (bundleType === "buy_x_get_y") {
@@ -121,6 +125,67 @@ if (!discountCandidates.length) return NO_DISCOUNT;
   };
 }
 
+function quantityCandidates(lines, tiers) {
+  const units = [];
+  for (const l of lines) {
+    for (let i = 0; i < l.quantity; i++) units.push(l);
+  }
+  units.sort((a, b) => b.price - a.price);
+  const clean = tiers
+    .map((t) => ({
+      quantity: Number(t.quantity) || 0,
+      value: Number(t.percentage) || 0,
+      type: ["fixed_amount", "fixed_price"].includes(t.discountType)
+        ? t.discountType
+        : "percentage",
+    }))
+    .filter((t) => t.quantity > 0 && t.value >= 0 && (t.type !== "percentage" || (t.value > 0 && t.value <= 90)));
+  if (!clean.length) return null;
+  const best = Array(units.length + 1).fill(null);
+  best[0] = { discount: 0, groups: [] };
+  for (let used = 0; used < units.length; used++) {
+    if (!best[used]) continue;
+    if (!best[used + 1] || best[used].discount > best[used + 1].discount) {
+      best[used + 1] = best[used];
+    }
+    for (const tier of clean) {
+      const sizes = tier.type === "percentage"
+        ? Array.from({ length: units.length - used - tier.quantity + 1 }, (_, i) => tier.quantity + i)
+        : [tier.quantity];
+      for (const size of sizes) {
+        const next = used + size;
+        if (next > units.length) continue;
+        const subtotal = units.slice(used, next).reduce((s, l) => s + l.price, 0);
+        const discount = tier.type === "percentage"
+          ? subtotal * tier.value / 100
+          : tier.type === "fixed_amount"
+            ? Math.min(tier.value, subtotal)
+            : Math.max(0, subtotal - tier.value);
+        const total = best[used].discount + discount;
+        if (!best[next] || total > best[next].discount) {
+          best[next] = { discount: total, groups: [...best[used].groups, { tier, start: used, size, subtotal }] };
+        }
+      }
+    }
+  }
+  const result = best[units.length];
+  if (!result || !result.groups.length || result.discount <= 0) return null;
+  return result.groups.map((g) => {
+    const map = new Map();
+    for (const l of units.slice(g.start, g.start + g.size)) {
+      map.set(l.id, (map.get(l.id) || 0) + 1);
+    }
+    const targets = [...map].map(([id, quantity]) => ({ cartLine: { id, quantity } }));
+    if (g.tier.type === "percentage") {
+      return { message: `Pack -${g.tier.value}%`, targets, value: { percentage: { value: g.tier.value } } };
+    }
+    const amount = g.tier.type === "fixed_amount"
+      ? Math.min(g.tier.value, g.subtotal)
+      : Math.max(0, g.subtotal - g.tier.value);
+    const message = g.tier.type === "fixed_amount" ? `Pack -$${g.tier.value}` : `Pack fixed price $${g.tier.value}`;
+    return { message, targets, value: { fixedAmount: { amount: amount.toFixed(2), appliesToEachItem: false } } };
+  }).filter((c) => !c.value.fixedAmount || Number(c.value.fixedAmount.amount) > 0);
+}
 function fixedTargets(lines, productIds) {
   const totals = new Map();
   for (const l of lines) {
