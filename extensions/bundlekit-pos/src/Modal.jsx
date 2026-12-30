@@ -41,8 +41,8 @@ function Extension() {
     setBusy('');
   }
 
-  async function addOne(product) {
-    setBusy(product.variantId);
+  async function addOne(product, bundle) {
+    setBusy(bundle.id + ':' + product.variantId);
     try {
      await shopify.cart.addLineItem(Number(product.variantId.split('/').pop()), 1);
       setStatus(product.title + ' added.');
@@ -63,7 +63,7 @@ function Extension() {
               <s-text>{bundle.title}</s-text>
               <s-text>{bundle.bundleType}{bundle.bundleType === 'mix_match' ? ` - choose ${bundle.minItems}` : ''}</s-text>
               {bundle.products.map((p) => (
-                <s-button key={p.id} disabled={busy === p.variantId} onClick={() => addOne(p)}>
+                <s-button key={bundle.id + ':' + p.id} disabled={busy === bundle.id + ':' + p.variantId} onClick={() => addOne(p, bundle)}>
                   Add {p.title}
                 </s-button>
               ))}
