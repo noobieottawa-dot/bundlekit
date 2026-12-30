@@ -45,7 +45,12 @@ export const loader = async ({ request }) => {
       title: node.discount.title,
       bundleType: config.bundleType || "fixed",
       minItems: Number(config.minItems) || 0,
-      productIds: Array.isArray(config.productIds) ? config.productIds : [],
+      productIds: [
+  ...new Set([
+    ...(Array.isArray(config.productIds) ? config.productIds : []),
+    ...(Array.isArray(config.giftProductIds) ? config.giftProductIds : []),
+  ]),
+],
       config,
       products: [],
     });
