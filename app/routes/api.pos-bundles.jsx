@@ -1,4 +1,4 @@
-import { authenticate } from "../shopify.server";
+import { authenticate, unauthenticated } from "../shopify.server";
 
 function parseConfig(value) {
   if (!value) return {};
@@ -7,14 +7,12 @@ function parseConfig(value) {
 }
 
 export const loader = async ({ request }) => {
-  let admin;
-  try {
-    const auth = await authenticate.pos(request);
-    admin = auth.admin;
-  } catch (e) {
-    const auth = await authenticate.admin(request);
-    admin = auth.admin;
-  }
+    const { cors, sessionToken } =
+    await authenticate.pos(request);
+  const shop = sessionToken.dest
+    .replace("https://", "");
+  const { admin } =
+    await unauthenticated.admin(shop);
 
   const response = await admin.graphql(
     `#graphql
@@ -84,26 +82,6 @@ export const loader = async ({ request }) => {
     b.products = b.productIds.map((id) => productMap[id]).filter(Boolean);
   }
 
-  return Response.json(
-    { bundles },
-   { headers: {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
-} }
-  );
+   return cors(Response.json({ bundles }));
 };
 
-export const action = async ({ request }) => {
-  if (request.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-        "Access-Control-Allow-Headers": "Authorization, Content-Type",
-      },
-    });
-  }
-  return Response.json({ error: "Method not allowed" }, { status: 405 });
-};

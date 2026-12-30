@@ -32,7 +32,7 @@ function Extension() {
         ? bundle.products.slice(0, bundle.minItems || bundle.products.length)
         : bundle.products;
       for (const p of products) {
-        if (p.variantId) await shopify.cart.addLineItem(p.variantId, 1);
+       if (p.variantId) await shopify.cart.addLineItem(Number(p.variantId.split('/').pop()), 1);
       }
       setStatus(bundle.title + ' added to cart.');
     } catch (e) {
@@ -44,7 +44,7 @@ function Extension() {
   async function addOne(product) {
     setBusy(product.variantId);
     try {
-      await shopify.cart.addLineItem(product.variantId, 1);
+     await shopify.cart.addLineItem(Number(product.variantId.split('/').pop()), 1);
       setStatus(product.title + ' added.');
     } catch (e) {
       setStatus('Add failed. ' + e.message);
