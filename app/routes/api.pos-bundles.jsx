@@ -66,7 +66,7 @@ export const loader = async ({ request }) => {
           ... on Product {
             id
             title
-            variants(first: 1) { nodes { id title } }
+            variants(first: 20) { nodes { id title } }
           }
         }
       }`,
@@ -79,6 +79,7 @@ export const loader = async ({ request }) => {
         id: p.id,
         title: p.title,
         variantId: p.variants?.nodes?.[0]?.id || null,
+        variants: p.variants?.nodes || [],
       };
     }
   }

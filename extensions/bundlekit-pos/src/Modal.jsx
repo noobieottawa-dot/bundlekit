@@ -10,6 +10,7 @@ function Extension() {
   const [bundles, setBundles] = useState([]);
   const [status, setStatus] = useState('Loading packs...');
   const [busy, setBusy] = useState('');
+  const [chosen, setChosen] = useState({});
 
   useEffect(() => { load(); }, []);
 
@@ -24,6 +25,8 @@ function Extension() {
     }
   }
 
+  function variantFor(bundle, p) { return chosen[bundle.id + ':' + p.id] || p.variantId; }
+
   async function addPack(bundle) {
     setBusy(bundle.id);
     setStatus('');
@@ -32,7 +35,7 @@ function Extension() {
         ? bundle.products.slice(0, bundle.minItems || bundle.products.length)
         : bundle.products;
       for (const p of products) {
-       if (p.variantId) await shopify.cart.addLineItem(Number(p.variantId.split('/').pop()), 1);
+       const vid = variantFor(bundle, p); if (vid) await shopify.cart.addLineItem(Number(vid.split('/').pop()), 1);
       }
       setStatus(bundle.title + ' added to cart.');
     } catch (e) {
@@ -42,9 +45,9 @@ function Extension() {
   }
 
   async function addOne(product, bundle) {
-    setBusy(bundle.id + ':' + product.variantId);
+    setBusy(bundle.id + ':' + variantFor(bundle, product));
     try {
-     await shopify.cart.addLineItem(Number(product.variantId.split('/').pop()), 1);
+     await shopify.cart.addLineItem(Number(variantFor(bundle, product).split('/').pop()), 1);
       setStatus(product.title + ' added.');
     } catch (e) {
       setStatus('Add failed. ' + e.message);
@@ -62,11 +65,10 @@ function Extension() {
             <s-box key={bundle.id} padding="small">
               <s-text>{bundle.title}</s-text>
               <s-text>{bundle.bundleType}{bundle.bundleType === 'mix_match' ? ` - choose ${bundle.minItems}` : ''}</s-text>
-              {bundle.products.map((p) => (
+              {bundle.products.map((p) => (<>
                 <s-button key={bundle.id + ':' + p.id} disabled={busy === bundle.id + ':' + p.variantId} onClick={() => addOne(p, bundle)}>
                   Add {p.title}
-                </s-button>
-              ))}
+                </s-button>{(p.variants || []).length > 1 ? p.variants.map((v) => (<s-button key={v.id} onClick={() => setChosen({ ...chosen, [bundle.id + ':' + p.id]: v.id })}>{variantFor(bundle, p) === v.id ? '✓ ' : ''}{p.title} - {v.title}</s-button>)) : null}</>))}
               <s-button variant="primary" disabled={busy === bundle.id} onClick={() => addPack(bundle)}>
                 {busy === bundle.id ? 'Adding...' : 'Add pack'}
               </s-button>
