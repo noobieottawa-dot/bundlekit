@@ -27,6 +27,7 @@
 {% assign T_together = i18n[15] %}{% assign T_andSave = i18n[16] %}{% assign T_gift = i18n[17] %}{% assign T_gifts = i18n[18] %}{% assign T_auto = i18n[19] %}
 {% assign T_chooseGift = i18n[20] %}{% assign T_chooseGifts = i18n[21] %}{% assign T_total = i18n[22] %}{% assign T_addMy = i18n[23] %}{% assign T_addBundle = i18n[24] %}
 {% assign T_want = i18n[25] %}{% assign T_buy = i18n[26] %}{% assign T_buyPlus = i18n[27] %}
+{% assign ph_count = '{' | append: 'count' | append: '}' %}{% assign ph_total = '{' | append: 'total' | append: '}' %}{% assign ph_offer = '{' | append: 'offer' | append: '}' %}{% assign ph_amount = '{' | append: 'amount' | append: '}' %}{% assign ph_percent = '{' | append: 'percent' | append: '}' %}{% assign ph_value = '{' | append: 'value' | append: '}' %}{% assign ph_buy = '{' | append: 'buy' | append: '}' %}{% assign ph_get = '{' | append: 'get' | append: '}' %}
 
 {% assign bundle_configs = product.metafields.bundlekit.configs.value %}
 {% for bundle_config in bundle_configs %}
@@ -63,23 +64,23 @@
   {% capture pc %}<bdi dir="ltr">{{ bundle_percentage }}%</bdi>{% endcapture %}
 
   <div id="bundlekit-box-{{ block.id }}-{{ bundle_index }}" lang="{{ request.locale.iso_code }}" {% if lang == 'ar' %}dir="rtl"{% endif %} style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:{{ block_radius }}px;padding:16px;margin:16px 0;">
-    {% if show_badge != false %}<span id="bundlekit-badge" style="display:inline-block;background:{{ block_color }};color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;margin:0 0 8px;">{% if bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_amount' %}<bdi dir="ltr">-${{ bundle_percentage }}</bdi>{% elsif bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_price' %}{{ amt }}{% elsif discount_type == 'fixed_amount' %}{{ T_save | replace: '{value}', amt }}{% elsif discount_type == 'fixed_price' %}{{ T_fixed | replace: '{amount}', amt }}{% else %}<bdi dir="ltr">-{{ bundle_percentage }}%</bdi>{% endif %}</span>{% endif %}
+    {% if show_badge != false %}<span id="bundlekit-badge" style="display:inline-block;background:{{ block_color }};color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;margin:0 0 8px;">{% if bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_amount' %}<bdi dir="ltr">-${{ bundle_percentage }}</bdi>{% elsif bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_price' %}{{ amt }}{% elsif discount_type == 'fixed_amount' %}{{ T_save | replace: ph_value, amt }}{% elsif discount_type == 'fixed_price' %}{{ T_fixed | replace: ph_amount, amt }}{% else %}<bdi dir="ltr">-{{ bundle_percentage }}%</bdi>{% endif %}</span>{% endif %}
     {% if bundle_type == 'mix_match' %}
-      {% if discount_type == 'fixed_amount' %}{% assign offer = T_toSave | replace: '{amount}', amt %}{% elsif discount_type == 'fixed_price' %}{% assign offer = T_toPrice | replace: '{amount}', amt %}{% else %}{% assign offer = T_toOff | replace: '{percent}', pc %}{% endif %}
-      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_mixTitle | replace: '{count}', bundle_min | replace: '{total}', bundle_config.handles.size }}{% endif %}</h3>
-      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_mixText | replace: '{count}', bundle_min | replace: '{offer}', offer }}{% endif %}</p>
+      {% if discount_type == 'fixed_amount' %}{% assign offer = T_toSave | replace: ph_amount, amt %}{% elsif discount_type == 'fixed_price' %}{% assign offer = T_toPrice | replace: ph_amount, amt %}{% else %}{% assign offer = T_toOff | replace: ph_percent, pc %}{% endif %}
+      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_mixTitle | replace: ph_count, bundle_min | replace: ph_total, bundle_config.handles.size }}{% endif %}</h3>
+      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_mixText | replace: ph_count, bundle_min | replace: ph_offer, offer }}{% endif %}</p>
     {% elsif bundle_type == 'quantity' %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_qtyTitle }}{% endif %}</h3>
       <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_qtyText }}{% endif %}</p>
     {% elsif bundle_type == 'buy_x_get_y' %}
       {% if get_quantity > 1 %}{% assign bx_title = T_bxTitleN %}{% else %}{% assign bx_title = T_bxTitle %}{% endif %}
       {% if automatic_gift %}{% assign bx_text = T_bxAuto %}{% else %}{% assign bx_text = T_bxChoose %}{% endif %}
-      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ bx_title | replace: '{buy}', buy_quantity | replace: '{get}', get_quantity }} - {% if gift_discount_type == 'fixed_amount' %}{{ T_save | replace: '{value}', amt }}{% elsif gift_discount_type == 'fixed_price' %}{{ T_giftAt | replace: '{amount}', amt }}{% else %}{{ T_save | replace: '{value}', pc }}{% endif %}{% endif %}</h3>
-      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ bx_text | replace: '{buy}', buy_quantity | replace: '{get}', get_quantity }}{% endif %}</p>
+      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ bx_title | replace: ph_buy, buy_quantity | replace: ph_get, get_quantity }} - {% if gift_discount_type == 'fixed_amount' %}{{ T_save | replace: ph_value, amt }}{% elsif gift_discount_type == 'fixed_price' %}{{ T_giftAt | replace: ph_amount, amt }}{% else %}{{ T_save | replace: ph_value, pc }}{% endif %}{% endif %}</h3>
+      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ bx_text | replace: ph_buy, buy_quantity | replace: ph_get, get_quantity }}{% endif %}</p>
     {% else %}
-      {% if discount_type == 'fixed_amount' %}{% assign head = T_save | replace: '{value}', amt %}{% assign offer = T_andSave | replace: '{value}', amt %}{% elsif discount_type == 'fixed_price' %}{% assign head = T_fixed | replace: '{amount}', amt %}{% assign offer = T_toPrice | replace: '{amount}', amt %}{% else %}{% assign head = T_save | replace: '{value}', pc %}{% assign offer = T_andSave | replace: '{value}', pc %}{% endif %}
+      {% if discount_type == 'fixed_amount' %}{% assign head = T_save | replace: ph_value, amt %}{% assign offer = T_andSave | replace: ph_value, amt %}{% elsif discount_type == 'fixed_price' %}{% assign head = T_fixed | replace: ph_amount, amt %}{% assign offer = T_toPrice | replace: ph_amount, amt %}{% else %}{% assign head = T_save | replace: ph_value, pc %}{% assign offer = T_andSave | replace: ph_value, pc %}{% endif %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_bundle }} - {{ head }}{% endif %}</h3>
-      <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_together | replace: '{count}', bundle_config.handles.size | replace: '{offer}', offer }}{% endif %}</p>
+      <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_together | replace: ph_count, bundle_config.handles.size | replace: ph_offer, offer }}{% endif %}</p>
     {% endif %}
     {% if show_progress != false %}
       <div style="margin:0 0 12px;">
@@ -102,7 +103,7 @@
             {% if next_tier == nil or next_tier.quantity > qty_plus_one %}{% assign tier_label = T_buyPlus %}{% else %}{% assign tier_label = T_buy %}{% endif %}
             {% capture tier_amt %}<bdi dir="ltr">${{ tier.percentage }}</bdi>{% endcapture %}
             {% capture tier_pc %}<bdi dir="ltr">{{ tier.percentage }}%</bdi>{% endcapture %}
-            <span style="flex:1;font-weight:600;">{{ tier_label | replace: '{count}', tier.quantity }} - {% if tier.discountType == 'fixed_amount' %}{{ T_save | replace: '{value}', tier_amt }}{% elsif tier.discountType == 'fixed_price' %}{{ T_fixed | replace: '{amount}', tier_amt }}{% else %}{{ T_save | replace: '{value}', tier_pc }}{% endif %}</span>
+            <span style="flex:1;font-weight:600;">{{ tier_label | replace: ph_count, tier.quantity }} - {% if tier.discountType == 'fixed_amount' %}{{ T_save | replace: ph_value, tier_amt }}{% elsif tier.discountType == 'fixed_price' %}{{ T_fixed | replace: ph_amount, tier_amt }}{% else %}{{ T_save | replace: ph_value, tier_pc }}{% endif %}</span>
           </label>
         {% endfor %}
       {% endif %}
@@ -162,7 +163,7 @@
     <p id="bundlekit-count" style="font-size:13px;color:#666;margin:8px 0;"></p>
     <p style="font-size:16px;font-weight:700;margin:8px 0;">{{ T_total }}: <span id="bundlekit-total">-</span></p>
     <button id="bundlekit-add" type="button" style="width:100%;padding:12px;border-radius:8px;background:{{ block_color }};color:#fff;font-weight:700;cursor:pointer;">
-      {% if button_text == 'I want this' %}{{ T_want }}{% elsif button_text != '' %}{{ button_text }}{% elsif bundle_type == 'mix_match' %}{{ T_addMy | replace: '{count}', bundle_min }}{% else %}{{ T_addBundle }}{% endif %}
+      {% if button_text == 'I want this' %}{{ T_want }}{% elsif button_text != '' %}{{ button_text }}{% elsif bundle_type == 'mix_match' %}{{ T_addMy | replace: ph_count, bundle_min }}{% else %}{{ T_addBundle }}{% endif %}
     </button>
     <p id="bundlekit-msg" style="font-size:13px;color:#b42318;margin:8px 0 0;display:none;"></p>
   </div>
