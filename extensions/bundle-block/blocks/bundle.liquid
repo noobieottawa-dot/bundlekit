@@ -60,11 +60,11 @@
   {% else %}
     {% assign bundle_min = bundle_config.handles.size %}
   {% endif %}
-  {% capture amt %}<bdi dir="ltr">${{ bundle_percentage }}</bdi>{% endcapture %}
+  {% capture amt %}<bdi dir="ltr">{{ cart.currency.symbol }}{{ bundle_percentage }}</bdi>{% endcapture %}
   {% capture pc %}<bdi dir="ltr">{{ bundle_percentage }}%</bdi>{% endcapture %}
 
   <div id="bundlekit-box-{{ block.id }}-{{ bundle_index }}" lang="{{ request.locale.iso_code }}" {% if lang == 'ar' %}dir="rtl"{% endif %} style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:{{ block_radius }}px;padding:16px;margin:16px 0;">
-    {% if show_badge != false %}<span id="bundlekit-badge" style="display:inline-block;background:{{ block_color }};color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;margin:0 0 8px;">{% if bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_amount' %}<bdi dir="ltr">-${{ bundle_percentage }}</bdi>{% elsif bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_price' %}{{ amt }}{% elsif discount_type == 'fixed_amount' %}{{ T_save | replace: ph_value, amt }}{% elsif discount_type == 'fixed_price' %}{{ T_fixed | replace: ph_amount, amt }}{% else %}<bdi dir="ltr">-{{ bundle_percentage }}%</bdi>{% endif %}</span>{% endif %}
+    {% if show_badge != false %}<span id="bundlekit-badge" style="display:inline-block;background:{{ block_color }};color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;margin:0 0 8px;">{% if bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_amount' %}<bdi dir="ltr">-{{ cart.currency.symbol }}{{ bundle_percentage }}</bdi>{% elsif bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_price' %}{{ amt }}{% elsif discount_type == 'fixed_amount' %}{{ T_save | replace: ph_value, amt }}{% elsif discount_type == 'fixed_price' %}{{ T_fixed | replace: ph_amount, amt }}{% else %}<bdi dir="ltr">-{{ bundle_percentage }}%</bdi>{% endif %}</span>{% endif %}
     {% if bundle_type == 'mix_match' %}
       {% if discount_type == 'fixed_amount' %}{% assign offer = T_toSave | replace: ph_amount, amt %}{% elsif discount_type == 'fixed_price' %}{% assign offer = T_toPrice | replace: ph_amount, amt %}{% else %}{% assign offer = T_toOff | replace: ph_percent, pc %}{% endif %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_mixTitle | replace: ph_count, bundle_min | replace: ph_total, bundle_config.handles.size }}{% endif %}</h3>
@@ -80,7 +80,7 @@
     {% else %}
       {% if discount_type == 'fixed_amount' %}{% assign head = T_save | replace: ph_value, amt %}{% assign offer = T_andSave | replace: ph_value, amt %}{% elsif discount_type == 'fixed_price' %}{% assign head = T_fixed | replace: ph_amount, amt %}{% assign offer = T_toPrice | replace: ph_amount, amt %}{% else %}{% assign head = T_save | replace: ph_value, pc %}{% assign offer = T_andSave | replace: ph_value, pc %}{% endif %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_bundle }} - {{ head }}{% endif %}</h3>
-      <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_together | replace: ph_count, bundle_config.handles.size | replace: ph_offer, offer }}{% endif %}</p>
+      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_together | replace: ph_count, bundle_config.handles.size | replace: ph_offer, offer }}{% endif %}</p>
     {% endif %}
     {% if show_progress != false %}
       <div style="margin:0 0 12px;">
@@ -101,7 +101,7 @@
             <input type="radio" name="bundlekit-tier-{{ block.id }}-{{ bundle_index }}" class="bundlekit-tier" data-quantity="{{ tier.quantity }}" data-percentage="{{ tier.percentage }}" data-discount-type="{{ tier.discountType | default: 'percentage' }}" {% if forloop.first %}checked{% endif %}>
             {% assign next_tier = bundle_tiers[forloop.index] %}{% assign qty_plus_one = tier.quantity | plus: 1 %}
             {% if next_tier == nil or next_tier.quantity > qty_plus_one %}{% assign tier_label = T_buyPlus %}{% else %}{% assign tier_label = T_buy %}{% endif %}
-            {% capture tier_amt %}<bdi dir="ltr">${{ tier.percentage }}</bdi>{% endcapture %}
+            {% capture tier_amt %}<bdi dir="ltr">{{ cart.currency.symbol }}{{ tier.percentage }}</bdi>{% endcapture %}
             {% capture tier_pc %}<bdi dir="ltr">{{ tier.percentage }}%</bdi>{% endcapture %}
             <span style="flex:1;font-weight:600;">{{ tier_label | replace: ph_count, tier.quantity }} - {% if tier.discountType == 'fixed_amount' %}{{ T_save | replace: ph_value, tier_amt }}{% elsif tier.discountType == 'fixed_price' %}{{ T_fixed | replace: ph_amount, tier_amt }}{% else %}{{ T_save | replace: ph_value, tier_pc }}{% endif %}</span>
           </label>
@@ -170,6 +170,7 @@
 
   <script>
   (function(){
+    var currencySymbol = {{ cart.currency.symbol | json }};
     var box = document.getElementById('bundlekit-box-{{ block.id }}-{{ bundle_index }}');
     if(!box) return;
     // i18n: same dictionary as Liquid
@@ -185,8 +186,8 @@
     // keeps prices and numbers left-to-right inside Arabic text
     function ltr(x){ return '\u2066' + x + '\u2069'; }
     function offerLabel(type, value){
-      if(type === 'fixed_amount') return tr('save', { value: ltr('$' + value) });
-      if(type === 'fixed_price') return tr('fixed', { amount: ltr('$' + value) });
+      if(type === 'fixed_amount') return tr('save', { value: ltr(currencySymbol + value) });
+      if(type === 'fixed_price') return tr('fixed', { amount: ltr(currencySymbol + value) });
       return tr('save', { value: ltr(value + '%') });
     }
 
@@ -211,7 +212,7 @@
     var progressText = box.querySelector('#bundlekit-progress-text');
     var countdownEl = box.querySelector('#bundlekit-countdown');
     function formatMoney(cents){
-      return (cents/100).toFixed(2);
+      return currencySymbol + (cents/100).toFixed(2);
     }
     function totalLabel(now, before){
       var text = ltr(formatMoney(now));
