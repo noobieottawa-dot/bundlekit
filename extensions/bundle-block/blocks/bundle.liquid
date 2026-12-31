@@ -1,3 +1,33 @@
+{% comment %} // i18n dictionary, 16 languages. One source for Liquid and JS. Values are split on "|" and follow the order of i18n_keys. {% endcomment %}
+{% assign lang = request.locale.iso_code | split: '-' | first | downcase %}
+{% if lang == 'nb' or lang == 'nn' %}{% assign lang = 'no' %}{% endif %}
+{% assign i18n_keys = "mixTitle,mixText,toSave,toPrice,toOff,qtyTitle,qtyText,bxTitle,bxTitleN,save,giftAt,bxChoose,bxAuto,bundle,fixed,together,andSave,gift,gifts,auto,chooseGift,chooseGifts,total,addMy,addBundle,want,buy,buyPlus,was,unlocked,more,picked,pickedBx,pickMore,tooMany,exactly,only,onlyBuy,onlyGift,needAuto,need,inBundle,adding,error,ended,ends,day" | split: ',' %}
+{% case lang %}
+{% when 'fr' %}{% assign i18n_raw = "Mix & Match - Choisissez {count} parmi {total}|Choisissez {count} produits différents {offer} Vous devez en choisir exactement {count}.|pour économiser {amount}.|pour un prix fixe de {amount}.|pour obtenir {percent} de remise.|Offres par quantité - Plus vous achetez, plus vous économisez|Choisissez la quantité. Plus vous achetez, plus vous économisez.|Achetez {buy}, recevez {get} cadeau|Achetez {buy}, recevez {get} cadeaux|Économisez {value}|Cadeau à {amount}|Choisissez {buy} à acheter et {get} en cadeau.|Choisissez {buy} à acheter. Cadeaux ajoutés automatiquement : {get}.|Pack|Prix fixe {amount}|Achetez ces {count} produits ensemble {offer}|et économisez {value}.|Votre cadeau|Vos cadeaux|automatique|Choisissez votre cadeau|Choisissez vos cadeaux|Total|Ajouter mes {count} produits au panier|Ajouter le pack au panier|Je le veux|Achetez {count}|Achetez {count} ou plus|au lieu de {amount}|Remise débloquée !|Encore {count} pour débloquer votre remise !|Sélection : {picked} / {count}|À acheter : {picked} / {buy} · Cadeaux : {chosen} / {get}|Ajoutez-en {count} pour débloquer la remise.|Sélection trop grande. Choisissez-en exactement {count}.|Choisissez exactement {count} produits.|Maximum de produits : {count}.|Maximum de produits à acheter : {count}.|Maximum de cadeaux : {count}.|Choisissez exactement {buy} à acheter. Le cadeau s’ajoute automatiquement.|Choisissez exactement {buy} à acheter et {get} en cadeau.|Produits dans ce pack : {count}|Ajout en cours...|Impossible d’ajouter au panier. Réessayez.|Offre terminée|L’offre se termine dans {time}|j" %}
+{% when 'es' %}{% assign i18n_raw = "Mix & Match - Elige {count} de {total}|Elige {count} productos diferentes {offer} Debes elegir exactamente {count}.|para ahorrar {amount}.|por un precio fijo de {amount}.|para obtener {percent} de descuento.|Descuentos por cantidad - Compra más, ahorra más|Elige la cantidad. Cuanto más compras, más ahorras.|Compra {buy} y llévate {get} de regalo|Compra {buy} y llévate {get} regalos|Ahorra {value}|Regalo por {amount}|Elige {buy} para comprar y {get} de regalo.|Elige {buy} para comprar. Regalos añadidos automáticamente: {get}.|Pack|Precio fijo {amount}|Compra estos {count} productos juntos {offer}|y ahorra {value}.|Tu regalo|Tus regalos|automático|Elige tu regalo|Elige tus regalos|Total|Añadir mis {count} productos al carrito|Añadir el pack al carrito|Lo quiero|Compra {count}|Compra {count} o más|antes {amount}|¡Descuento desbloqueado!|¡Faltan {count} para desbloquear tu descuento!|Has elegido {picked} / {count}|A comprar: {picked} / {buy} · Regalos: {chosen} / {get}|Elige {count} más para desbloquear el descuento.|Has elegido demasiados. Elige exactamente {count}.|Elige exactamente {count} productos.|Máximo de productos: {count}.|Máximo de productos a comprar: {count}.|Máximo de regalos: {count}.|Elige exactamente {buy} para comprar. El regalo se añade automáticamente.|Elige exactamente {buy} para comprar y {get} de regalo.|Productos en este pack: {count}|Añadiendo...|No se pudo añadir al carrito. Inténtalo de nuevo.|Oferta finalizada|La oferta termina en {time}|d" %}
+{% when 'de' %}{% assign i18n_raw = "Mix & Match - Wähle {count} aus {total}|Wähle {count} verschiedene Produkte {offer} Du musst genau {count} wählen.|und spare {amount}.|zum Festpreis von {amount}.|und erhalte {percent} Rabatt.|Mengenrabatt - Mehr kaufen, mehr sparen|Wähle die Menge. Je mehr du kaufst, desto mehr sparst du.|Kaufe {buy}, erhalte {get} Geschenk|Kaufe {buy}, erhalte {get} Geschenke|Spare {value}|Geschenk für {amount}|Wähle {buy} zum Kaufen und {get} als Geschenk.|Wähle {buy} zum Kaufen. Automatisch hinzugefügte Geschenke: {get}.|Set|Festpreis {amount}|Kaufe diese {count} Produkte zusammen {offer}|und spare {value}.|Dein Geschenk|Deine Geschenke|automatisch|Wähle dein Geschenk|Wähle deine Geschenke|Gesamt|Meine {count} Produkte in den Warenkorb|Set in den Warenkorb|Das will ich|Kaufe {count}|Kaufe {count} oder mehr|statt {amount}|Rabatt freigeschaltet!|Noch {count} bis zu deinem Rabatt!|Ausgewählt: {picked} / {count}|Kauf: {picked} / {buy} · Geschenke: {chosen} / {get}|Wähle noch {count}, um den Rabatt freizuschalten.|Zu viele gewählt. Wähle genau {count}.|Bitte wähle genau {count} Produkte.|Maximale Produktanzahl: {count}.|Maximal zu kaufende Produkte: {count}.|Maximale Geschenke: {count}.|Wähle genau {buy} zum Kaufen. Das Geschenk wird automatisch hinzugefügt.|Wähle genau {buy} zum Kaufen und {get} als Geschenk.|Produkte in diesem Set: {count}|Wird hinzugefügt...|Hinzufügen fehlgeschlagen. Bitte versuche es erneut.|Angebot beendet|Angebot endet in {time}|T" %}
+{% when 'it' %}{% assign i18n_raw = "Mix & Match - Scegli {count} su {total}|Scegli {count} prodotti diversi {offer} Devi sceglierne esattamente {count}.|per risparmiare {amount}.|a un prezzo fisso di {amount}.|per ottenere {percent} di sconto.|Sconti quantità - Più compri, più risparmi|Scegli la quantità. Più compri, più risparmi.|Compra {buy}, ricevi {get} in regalo|Compra {buy}, ricevi {get} regali|Risparmia {value}|Regalo a {amount}|Scegli {buy} da comprare e {get} in regalo.|Scegli {buy} da comprare. Regali aggiunti automaticamente: {get}.|Pacchetto|Prezzo fisso {amount}|Compra questi {count} prodotti insieme {offer}|e risparmia {value}.|Il tuo regalo|I tuoi regali|automatico|Scegli il tuo regalo|Scegli i tuoi regali|Totale|Aggiungi i miei {count} prodotti al carrello|Aggiungi il pacchetto al carrello|Lo voglio|Compra {count}|Compra {count} o più|invece di {amount}|Sconto sbloccato!|Ancora {count} per sbloccare lo sconto!|Scelti: {picked} / {count}|Da comprare: {picked} / {buy} · Regali: {chosen} / {get}|Scegline altri {count} per sbloccare lo sconto.|Ne hai scelti troppi. Scegline esattamente {count}.|Scegli esattamente {count} prodotti.|Massimo prodotti: {count}.|Massimo prodotti da comprare: {count}.|Massimo regali: {count}.|Scegli esattamente {buy} da comprare. Il regalo si aggiunge automaticamente.|Scegli esattamente {buy} da comprare e {get} in regalo.|Prodotti nel pacchetto: {count}|Aggiunta in corso...|Impossibile aggiungere al carrello. Riprova.|Offerta terminata|L’offerta termina tra {time}|g" %}
+{% when 'pt' %}{% assign i18n_raw = "Mix & Match - Escolha {count} de {total}|Escolha {count} produtos diferentes {offer} Deve escolher exatamente {count}.|para poupar {amount}.|por um preço fixo de {amount}.|para obter {percent} de desconto.|Desconto por quantidade - Compre mais, poupe mais|Escolha a quantidade. Quanto mais comprar, mais poupa.|Compre {buy}, ganhe {get} de oferta|Compre {buy}, ganhe {get} ofertas|Poupe {value}|Oferta por {amount}|Escolha {buy} para comprar e {get} de oferta.|Escolha {buy} para comprar. Ofertas adicionadas automaticamente: {get}.|Pack|Preço fixo {amount}|Compre estes {count} produtos juntos {offer}|e poupe {value}.|A sua oferta|As suas ofertas|automático|Escolha a sua oferta|Escolha as suas ofertas|Total|Adicionar os meus {count} produtos ao carrinho|Adicionar pack ao carrinho|Eu quero|Compre {count}|Compre {count} ou mais|antes {amount}|Desconto desbloqueado!|Faltam {count} para desbloquear o desconto!|Escolheu {picked} / {count}|A comprar: {picked} / {buy} · Ofertas: {chosen} / {get}|Escolha mais {count} para desbloquear o desconto.|Escolheu demasiados. Escolha exatamente {count}.|Escolha exatamente {count} produtos.|Máximo de produtos: {count}.|Máximo de produtos a comprar: {count}.|Máximo de ofertas: {count}.|Escolha exatamente {buy} para comprar. A oferta é adicionada automaticamente.|Escolha exatamente {buy} para comprar e {get} de oferta.|Produtos neste pack: {count}|A adicionar...|Não foi possível adicionar ao carrinho. Tente novamente.|Oferta terminada|A oferta termina em {time}|d" %}
+{% when 'nl' %}{% assign i18n_raw = "Mix & Match - Kies {count} van {total}|Kies {count} verschillende producten {offer} Je moet er precies {count} kiezen.|en bespaar {amount}.|voor een vaste prijs van {amount}.|en krijg {percent} korting.|Staffelkorting - Meer kopen, meer besparen|Kies het aantal. Hoe meer je koopt, hoe meer je bespaart.|Koop {buy}, krijg {get} cadeau|Koop {buy}, krijg {get} cadeaus|Bespaar {value}|Cadeau voor {amount}|Kies {buy} om te kopen en {get} als cadeau.|Kies {buy} om te kopen. Automatisch toegevoegde cadeaus: {get}.|Bundel|Vaste prijs {amount}|Koop deze {count} producten samen {offer}|en bespaar {value}.|Je cadeau|Je cadeaus|automatisch|Kies je cadeau|Kies je cadeaus|Totaal|Mijn {count} producten in winkelwagen|Bundel in winkelwagen|Dit wil ik|Koop {count}|Koop {count} of meer|was {amount}|Korting ontgrendeld!|Nog {count} om je korting te ontgrendelen!|Gekozen: {picked} / {count}|Kopen: {picked} / {buy} · Cadeaus: {chosen} / {get}|Kies er nog {count} om de korting te ontgrendelen.|Te veel gekozen. Kies er precies {count}.|Kies precies {count} producten.|Maximaal aantal producten: {count}.|Maximaal te kopen producten: {count}.|Maximaal aantal cadeaus: {count}.|Kies precies {buy} om te kopen. Het cadeau wordt automatisch toegevoegd.|Kies precies {buy} om te kopen en {get} als cadeau.|Producten in deze bundel: {count}|Toevoegen...|Toevoegen aan winkelwagen mislukt. Probeer opnieuw.|Aanbieding verlopen|Aanbieding eindigt over {time}|d" %}
+{% when 'pl' %}{% assign i18n_raw = "Mix & Match - Wybierz {count} z {total}|Wybierz różne produkty w liczbie {count} {offer} Musisz wybrać dokładnie {count}.|i oszczędź {amount}.|w stałej cenie {amount}.|i zyskaj {percent} rabatu.|Rabaty ilościowe - Kup więcej, oszczędź więcej|Wybierz ilość. Im więcej kupisz, tym więcej oszczędzisz.|Kup {buy}, prezenty: {get}|Kup {buy}, prezenty: {get}|Oszczędź {value}|Prezent za {amount}|Wybierz produkty do kupienia: {buy}, prezenty: {get}.|Wybierz produkty do kupienia: {buy}. Prezenty dodawane automatycznie: {get}.|Zestaw|Stała cena {amount}|Kup te produkty razem ({count}) {offer}|i oszczędź {value}.|Twój prezent|Twoje prezenty|automatycznie|Wybierz prezent|Wybierz prezenty|Razem|Dodaj wybrane produkty ({count}) do koszyka|Dodaj zestaw do koszyka|Chcę to|Kup {count}|Kup {count} lub więcej|zamiast {amount}|Rabat odblokowany!|Brakuje do rabatu: {count}|Wybrano: {picked} / {count}|Do kupienia: {picked} / {buy} · Prezenty: {chosen} / {get}|Aby odblokować rabat, wybierz jeszcze: {count}.|Wybrano za dużo. Wybierz dokładnie {count}.|Wybierz dokładnie tyle produktów: {count}.|Maksymalna liczba produktów: {count}.|Maksymalna liczba produktów do kupienia: {count}.|Maksymalna liczba prezentów: {count}.|Wybierz dokładnie {buy} do kupienia. Prezent zostanie dodany automatycznie.|Wybierz do kupienia: {buy}, na prezent: {get}.|Produkty w zestawie: {count}|Dodawanie...|Nie udało się dodać do koszyka. Spróbuj ponownie.|Oferta zakończona|Oferta kończy się za {time}|d" %}
+{% when 'sv' %}{% assign i18n_raw = "Mix & Match - Välj {count} av {total}|Välj {count} olika produkter {offer} Du måste välja exakt {count}.|och spara {amount}.|till fast pris {amount}.|och få {percent} rabatt.|Mängdrabatt - Köp mer, spara mer|Välj antal. Ju mer du köper, desto mer sparar du.|Köp {buy}, få {get} gåva|Köp {buy}, få {get} gåvor|Spara {value}|Gåva för {amount}|Välj {buy} att köpa och {get} som gåva.|Välj {buy} att köpa. Gåvor som läggs till automatiskt: {get}.|Paket|Fast pris {amount}|Köp dessa {count} produkter tillsammans {offer}|och spara {value}.|Din gåva|Dina gåvor|automatiskt|Välj din gåva|Välj dina gåvor|Totalt|Lägg mina {count} produkter i varukorgen|Lägg paketet i varukorgen|Jag vill ha det|Köp {count}|Köp {count} eller fler|tidigare {amount}|Rabatten är upplåst!|{count} till för att låsa upp rabatten!|Valda: {picked} / {count}|Att köpa: {picked} / {buy} · Gåvor: {chosen} / {get}|Välj {count} till för att låsa upp rabatten.|Du har valt för många. Välj exakt {count}.|Välj exakt {count} produkter.|Max antal produkter: {count}.|Max antal produkter att köpa: {count}.|Max antal gåvor: {count}.|Välj exakt {buy} att köpa. Gåvan läggs till automatiskt.|Välj exakt {buy} att köpa och {get} som gåva.|Produkter i paketet: {count}|Lägger till...|Kunde inte lägga i varukorgen. Försök igen.|Erbjudandet har upphört|Erbjudandet slutar om {time}|d" %}
+{% when 'da' %}{% assign i18n_raw = "Mix & Match - Vælg {count} ud af {total}|Vælg {count} forskellige produkter {offer} Du skal vælge præcis {count}.|og spar {amount}.|til en fast pris på {amount}.|og få {percent} rabat.|Mængderabat - Køb mere, spar mere|Vælg antal. Jo mere du køber, jo mere sparer du.|Køb {buy}, få {get} gave|Køb {buy}, få {get} gaver|Spar {value}|Gave til {amount}|Vælg {buy} at købe og {get} som gave.|Vælg {buy} at købe. Gaver tilføjet automatisk: {get}.|Pakke|Fast pris {amount}|Køb disse {count} produkter sammen {offer}|og spar {value}.|Din gave|Dine gaver|automatisk|Vælg din gave|Vælg dine gaver|I alt|Læg mine {count} produkter i kurven|Læg pakken i kurven|Jeg vil have den|Køb {count}|Køb {count} eller flere|før {amount}|Rabatten er låst op!|{count} mere for at få din rabat!|Valgt: {picked} / {count}|Køb: {picked} / {buy} · Gaver: {chosen} / {get}|Vælg {count} mere for at få rabatten.|Du har valgt for mange. Vælg præcis {count}.|Vælg præcis {count} produkter.|Maks. antal produkter: {count}.|Maks. antal produkter at købe: {count}.|Maks. antal gaver: {count}.|Vælg præcis {buy} at købe. Gaven tilføjes automatisk.|Vælg præcis {buy} at købe og {get} som gave.|Produkter i pakken: {count}|Tilføjer...|Kunne ikke lægge i kurven. Prøv igen.|Tilbuddet er udløbet|Tilbuddet slutter om {time}|d" %}
+{% when 'no' %}{% assign i18n_raw = "Mix & Match - Velg {count} av {total}|Velg {count} forskjellige produkter {offer} Du må velge nøyaktig {count}.|og spar {amount}.|til fast pris {amount}.|og få {percent} rabatt.|Mengderabatt - Kjøp mer, spar mer|Velg antall. Jo mer du kjøper, desto mer sparer du.|Kjøp {buy}, få {get} gave|Kjøp {buy}, få {get} gaver|Spar {value}|Gave til {amount}|Velg {buy} å kjøpe og {get} som gave.|Velg {buy} å kjøpe. Gaver lagt til automatisk: {get}.|Pakke|Fast pris {amount}|Kjøp disse {count} produktene sammen {offer}|og spar {value}.|Din gave|Dine gaver|automatisk|Velg din gave|Velg dine gaver|Totalt|Legg mine {count} produkter i handlekurven|Legg pakken i handlekurven|Jeg vil ha den|Kjøp {count}|Kjøp {count} eller flere|før {amount}|Rabatten er låst opp!|{count} til for å låse opp rabatten!|Valgt: {picked} / {count}|Å kjøpe: {picked} / {buy} · Gaver: {chosen} / {get}|Velg {count} til for å låse opp rabatten.|Du har valgt for mange. Velg nøyaktig {count}.|Velg nøyaktig {count} produkter.|Maks antall produkter: {count}.|Maks antall produkter å kjøpe: {count}.|Maks antall gaver: {count}.|Velg nøyaktig {buy} å kjøpe. Gaven legges til automatisk.|Velg nøyaktig {buy} å kjøpe og {get} som gave.|Produkter i pakken: {count}|Legger til...|Kunne ikke legge i handlekurven. Prøv igjen.|Tilbudet er utløpt|Tilbudet slutter om {time}|d" %}
+{% when 'fi' %}{% assign i18n_raw = "Mix & Match - Valitse {count} / {total}|Valitse {count} eri tuotetta {offer} Sinun on valittava tasan {count}.|ja säästä {amount}.|kiinteään hintaan {amount}.|ja saat {percent} alennuksen.|Määräalennus - Osta enemmän, säästä enemmän|Valitse määrä. Mitä enemmän ostat, sitä enemmän säästät.|Osta {buy}, lahjat: {get}|Osta {buy}, lahjat: {get}|Säästä {value}|Lahja hintaan {amount}|Valitse ostettavat: {buy}, lahjat: {get}.|Valitse ostettavat: {buy}. Automaattisesti lisättävät lahjat: {get}.|Paketti|Kiinteä hinta {amount}|Osta nämä {count} tuotetta yhdessä {offer}|ja säästä {value}.|Lahjasi|Lahjasi|automaattinen|Valitse lahjasi|Valitse lahjasi|Yhteensä|Lisää {count} tuotettani ostoskoriin|Lisää paketti ostoskoriin|Haluan tämän|Osta {count}|Osta {count} tai enemmän|aiemmin {amount}|Alennus avattu!|Vielä {count}, niin saat alennuksen!|Valittu: {picked} / {count}|Ostettavat: {picked} / {buy} · Lahjat: {chosen} / {get}|Valitse vielä {count}, niin saat alennuksen.|Valitsit liikaa. Valitse tasan {count}.|Valitse tasan {count} tuotetta.|Tuotteita enintään: {count}.|Ostettavia tuotteita enintään: {count}.|Lahjoja enintään: {count}.|Valitse ostettavat: {buy}. Lahja lisätään automaattisesti.|Valitse ostettavat: {buy}, lahjat: {get}.|Tuotteita paketissa: {count}|Lisätään...|Lisääminen ostoskoriin epäonnistui. Yritä uudelleen.|Tarjous päättynyt|Tarjous päättyy: {time}|pv" %}
+{% when 'cs' %}{% assign i18n_raw = "Mix & Match - Vyberte {count} z {total}|Vyberte různé produkty v počtu {count} {offer} Musíte vybrat přesně {count}.|a ušetřete {amount}.|za pevnou cenu {amount}.|a získejte slevu {percent}.|Množstevní sleva - Kupte více, ušetřete více|Vyberte množství. Čím více koupíte, tím více ušetříte.|Kupte {buy}, dárky: {get}|Kupte {buy}, dárky: {get}|Ušetřete {value}|Dárek za {amount}|Vyberte produkty ke koupi: {buy}, dárky: {get}.|Vyberte produkty ke koupi: {buy}. Automaticky přidané dárky: {get}.|Balíček|Pevná cena {amount}|Kupte tyto produkty společně ({count}) {offer}|a ušetřete {value}.|Váš dárek|Vaše dárky|automaticky|Vyberte si dárek|Vyberte si dárky|Celkem|Přidat vybrané produkty ({count}) do košíku|Přidat balíček do košíku|Chci to|Kupte {count}|Kupte {count} nebo více|místo {amount}|Sleva odemčena!|Do slevy zbývá: {count}|Vybráno: {picked} / {count}|Ke koupi: {picked} / {buy} · Dárky: {chosen} / {get}|Pro slevu vyberte ještě: {count}.|Vybrali jste příliš mnoho. Vyberte přesně {count}.|Vyberte přesně tolik produktů: {count}.|Maximální počet produktů: {count}.|Maximální počet produktů ke koupi: {count}.|Maximální počet dárků: {count}.|Vyberte přesně {buy} ke koupi. Dárek se přidá automaticky.|Vyberte ke koupi: {buy}, jako dárek: {get}.|Produkty v balíčku: {count}|Přidávání...|Do košíku se nepodařilo přidat. Zkuste to znovu.|Nabídka skončila|Nabídka končí za {time}|d" %}
+{% when 'ja' %}{% assign i18n_raw = "組み合わせ自由 - {total}点から{count}点を選択|異なる商品を{count}点選ぶと{offer} ちょうど{count}点お選びください。|{amount}お得です。|特別価格{amount}になります。|{percent}オフになります。|まとめ買い割引 - 多く買うほどお得|数量をお選びください。多く買うほどお得です。|{buy}点購入で{get}点プレゼント|{buy}点購入で{get}点プレゼント|{value}お得|ギフト価格{amount}|購入する商品を{buy}点、ギフトを{get}点お選びください。|購入する商品を{buy}点お選びください。ギフト{get}点は自動で追加されます。|セット|特別価格{amount}|この{count}点をまとめて購入すると{offer}|{value}お得です。|ギフト|ギフト|自動|ギフトを選択|ギフトを選択|合計|{count}点をカートに追加|セットをカートに追加|これが欲しい|{count}点購入|{count}点以上購入|通常{amount}|割引が適用されました！|あと{count}点で割引になります！|選択中: {picked} / {count}|購入: {picked} / {buy} · ギフト: {chosen} / {get}|あと{count}点選ぶと割引になります。|選びすぎです。ちょうど{count}点お選びください。|商品をちょうど{count}点お選びください。|選べる商品は{count}点までです。|購入商品は{count}点までです。|ギフトは{count}点までです。|購入する商品を{buy}点お選びください。ギフトは自動で追加されます。|購入する商品を{buy}点、ギフトを{get}点お選びください。|セット内の商品: {count}点|追加中...|カートに追加できませんでした。もう一度お試しください。|キャンペーン終了|終了まで {time}|日" %}
+{% when 'zh' %}{% assign i18n_raw = "自由组合 - 从{total}件中选{count}件|选择{count}件不同商品{offer} 必须正好选择{count}件。|可省{amount}。|享一口价{amount}。|享{percent}优惠。|数量阶梯 - 买得越多，省得越多|请选择数量。买得越多，省得越多。|买{buy}件，赠{get}件|买{buy}件，赠{get}件|立省{value}|赠品价{amount}|请选择{buy}件购买商品和{get}件赠品。|请选择{buy}件购买商品，{get}件赠品将自动添加。|套装|一口价{amount}|一起购买这{count}件商品{offer}|可省{value}。|您的赠品|您的赠品|自动|选择赠品|选择赠品|合计|将我的{count}件商品加入购物车|将套装加入购物车|我想要|买{count}件|买{count}件及以上|原价{amount}|优惠已解锁！|再选{count}件即可解锁优惠！|已选 {picked} / {count}|购买：{picked} / {buy} · 赠品：{chosen} / {get}|再选{count}件即可解锁优惠。|选多了，请正好选择{count}件。|请正好选择{count}件商品。|最多可选{count}件商品。|最多可购买{count}件。|最多可选{count}件赠品。|请正好选择{buy}件购买商品，赠品将自动添加。|请正好选择{buy}件购买商品和{get}件赠品。|套装内商品：{count}件|正在添加...|无法加入购物车，请重试。|优惠已结束|优惠剩余 {time}|天" %}
+{% when 'ar' %}{% assign i18n_raw = "نسّق باقتك - اختر {count} من {total}|اختر منتجات مختلفة بعدد {count} {offer} يجب أن تختار {count} بالضبط.|لتوفر {amount}.|بسعر ثابت {amount}.|لتحصل على خصم {percent}.|خصم الكمية - اشترِ أكثر ووفّر أكثر|اختر الكمية. كلما اشتريت أكثر وفّرت أكثر.|اشترِ {buy} واحصل على هدية: {get}|اشترِ {buy} واحصل على هدايا: {get}|وفّر {value}|الهدية بسعر {amount}|اختر {buy} للشراء و{get} كهدية.|اختر {buy} للشراء. الهدايا المضافة تلقائيًا: {get}.|الباقة|سعر ثابت {amount}|اشترِ هذه المنتجات معًا ({count}) {offer}|ووفّر {value}.|هديتك|هداياك|تلقائيًا|اختر هديتك|اختر هداياك|المجموع|أضف منتجاتي ({count}) إلى السلة|أضف الباقة إلى السلة|أريد هذا|اشترِ {count}|اشترِ {count} أو أكثر|بدلًا من {amount}|تم تفعيل الخصم!|المتبقي لتفعيل الخصم: {count}|اخترت {picked} / {count}|للشراء: {picked} / {buy} · الهدايا: {chosen} / {get}|اختر {count} إضافية لتفعيل الخصم.|اخترت أكثر من اللازم. اختر {count} بالضبط.|يرجى اختيار {count} منتجات بالضبط.|الحد الأقصى للمنتجات: {count}.|الحد الأقصى للشراء: {count}.|الحد الأقصى للهدايا: {count}.|اختر {buy} للشراء بالضبط. تُضاف الهدية تلقائيًا.|اختر {buy} للشراء و{get} كهدية بالضبط.|منتجات هذه الباقة: {count}|جارٍ الإضافة...|تعذّرت الإضافة إلى السلة. حاول مرة أخرى.|انتهى العرض|ينتهي العرض خلال {time}|ي" %}
+{% else %}{% assign i18n_raw = "Mix & Match - Choose {count} out of {total}|Pick {count} different products {offer} You must pick exactly {count}.|to save {amount}.|for a fixed price of {amount}.|to get {percent} off.|Quantity tiers - Buy more, save more|Choose how many you want. The more you buy, the more you save.|Buy {buy}, Get {get} gift|Buy {buy}, Get {get} gifts|Save {value}|Gift at {amount}|Pick {buy} to buy and choose {get} as a gift.|Pick {buy} to buy. Gifts added automatically: {get}.|Bundle|Fixed price {amount}|Buy these {count} products together {offer}|and save {value}.|Your gift|Your gifts|automatic|Choose your gift|Choose your gifts|Total|Add my {count} products to cart|Add bundle to cart|I want this|Buy {count}|Buy {count} or more|was {amount}|Discount unlocked!|{count} more to unlock your discount!|You picked {picked} / {count}|To buy: {picked} / {buy} · Gifts: {chosen} / {get}|Pick {count} more to unlock the discount.|You picked too many. Please pick exactly {count}.|Please pick exactly {count} products.|You can only pick {count} products.|You can only pick {count} to buy.|Maximum gifts: {count}.|Pick exactly {buy} to buy. The gift is added automatically.|Pick exactly {buy} to buy and {get} as a gift.|Products in this bundle: {count}|Adding...|Could not add to cart. Please try again.|Offer ended|Offer ends in {time}|d" %}
+{% endcase %}
+{% assign i18n = i18n_raw | split: '|' %}
+{% assign T_mixTitle = i18n[0] %}{% assign T_mixText = i18n[1] %}{% assign T_toSave = i18n[2] %}{% assign T_toPrice = i18n[3] %}{% assign T_toOff = i18n[4] %}
+{% assign T_qtyTitle = i18n[5] %}{% assign T_qtyText = i18n[6] %}{% assign T_bxTitle = i18n[7] %}{% assign T_bxTitleN = i18n[8] %}{% assign T_save = i18n[9] %}
+{% assign T_giftAt = i18n[10] %}{% assign T_bxChoose = i18n[11] %}{% assign T_bxAuto = i18n[12] %}{% assign T_bundle = i18n[13] %}{% assign T_fixed = i18n[14] %}
+{% assign T_together = i18n[15] %}{% assign T_andSave = i18n[16] %}{% assign T_gift = i18n[17] %}{% assign T_gifts = i18n[18] %}{% assign T_auto = i18n[19] %}
+{% assign T_chooseGift = i18n[20] %}{% assign T_chooseGifts = i18n[21] %}{% assign T_total = i18n[22] %}{% assign T_addMy = i18n[23] %}{% assign T_addBundle = i18n[24] %}
+{% assign T_want = i18n[25] %}{% assign T_buy = i18n[26] %}{% assign T_buyPlus = i18n[27] %}
+
 {% assign bundle_configs = product.metafields.bundlekit.configs.value %}
 {% for bundle_config in bundle_configs %}
 {% assign bundle_index = forloop.index %}
@@ -6,22 +36,22 @@
   {% assign discount_type = bundle_config.discountType | default: 'percentage' %}
   {% assign bundle_type = bundle_config.bundleType | default: 'fixed' %}
   {% assign bundle_min = bundle_config.minItems | default: bundle_config.handles.size %}
-{% assign block_title = bundle_config["blockTitle"] | default: '' %}
-{% assign block_color = bundle_config.blockColor | default: '#7c3aed' %}
-{% assign block_text = bundle_config.blockText | default: '' %}
-{% assign button_text = bundle_config.buttonText | default: '' %}
-{% assign block_bg_color = bundle_config.blockBgColor | default: '#ffffff' %}
-{% assign show_badge = bundle_config.showBadge %}
-{% assign block_radius = bundle_config.blockRadius | default: 10 %}
+  {% assign block_title = bundle_config["blockTitle"] | default: '' %}
+  {% assign block_color = bundle_config.blockColor | default: '#7c3aed' %}
+  {% assign block_text = bundle_config.blockText | default: '' %}
+  {% assign button_text = bundle_config.buttonText | default: '' %}
+  {% assign block_bg_color = bundle_config.blockBgColor | default: '#ffffff' %}
+  {% assign show_badge = bundle_config.showBadge %}
+  {% assign block_radius = bundle_config.blockRadius | default: 10 %}
   {% assign bundle_tiers = bundle_config.tiers %}
   {% assign buy_quantity = bundle_config.buyQuantity | default: 0 %}
-{% assign get_quantity = bundle_config.getQuantity | default: 0 %}
-{% assign gift_handles = bundle_config.giftHandles %}
+  {% assign get_quantity = bundle_config.getQuantity | default: 0 %}
+  {% assign gift_handles = bundle_config.giftHandles %}
   {% assign gift_discount_type = bundle_config.giftDiscountType | default: 'percentage' %}
-{% assign automatic_gift = bundle_config.automaticGift | default: false %}
+  {% assign automatic_gift = bundle_config.automaticGift | default: false %}
   {% assign show_progress = bundle_config.showProgress %}
-{% assign show_countdown = bundle_config.showCountdown %}
-{% assign offer_end_date = bundle_config.offerEndDate | default: '' %}
+  {% assign show_countdown = bundle_config.showCountdown %}
+  {% assign offer_end_date = bundle_config.offerEndDate | default: '' %}
   {% if bundle_type == 'mix_match' %}
     {% assign bundle_min = bundle_min | plus: 0 %}
     {% if bundle_min < 2 %}{% assign bundle_min = 2 %}{% endif %}
@@ -29,26 +59,32 @@
   {% else %}
     {% assign bundle_min = bundle_config.handles.size %}
   {% endif %}
+  {% capture amt %}<bdi dir="ltr">${{ bundle_percentage }}</bdi>{% endcapture %}
+  {% capture pc %}<bdi dir="ltr">{{ bundle_percentage }}%</bdi>{% endcapture %}
 
-  <div id="bundlekit-box-{{ block.id }}-{{ bundle_index }}" style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:{{ block_radius }}px;padding:16px;margin:16px 0;"> 
-    {% if show_badge != false %}<span id="bundlekit-badge" style="display:inline-block;background:{{ block_color }};color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;margin:0 0 8px;">{% if bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_amount' %}-${{ bundle_percentage }}{% elsif bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_price' %}${{ bundle_percentage }}{% elsif discount_type == 'fixed_amount' %}Save ${{ bundle_percentage }}{% elsif discount_type == 'fixed_price' %}Fixed price ${{ bundle_percentage }}{% else %}-{{ bundle_percentage }}%{% endif %}</span>{% endif %}
+  <div id="bundlekit-box-{{ block.id }}-{{ bundle_index }}" lang="{{ request.locale.iso_code }}" {% if lang == 'ar' %}dir="rtl"{% endif %} style="border:2px solid {{ block_color }};background:{{ block_bg_color }};border-radius:{{ block_radius }}px;padding:16px;margin:16px 0;">
+    {% if show_badge != false %}<span id="bundlekit-badge" style="display:inline-block;background:{{ block_color }};color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;margin:0 0 8px;">{% if bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_amount' %}<bdi dir="ltr">-${{ bundle_percentage }}</bdi>{% elsif bundle_type == 'buy_x_get_y' and gift_discount_type == 'fixed_price' %}{{ amt }}{% elsif discount_type == 'fixed_amount' %}{{ T_save | replace: '{value}', amt }}{% elsif discount_type == 'fixed_price' %}{{ T_fixed | replace: '{amount}', amt }}{% else %}<bdi dir="ltr">-{{ bundle_percentage }}%</bdi>{% endif %}</span>{% endif %}
     {% if bundle_type == 'mix_match' %}
-      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Mix &amp; Match - Choose {{ bundle_min }} out of {{ bundle_config.handles.size }}{% endif %}</h3>
-      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Pick {{ bundle_min }} different products {% if discount_type == 'fixed_amount' %}to save ${{ bundle_percentage }}.{% elsif discount_type == 'fixed_price' %}for a fixed price of ${{ bundle_percentage }}.{% else %}to get {{ bundle_percentage }}% off.{% endif %} You must pick exactly {{ bundle_min }}.{% endif %}</p>
+      {% if discount_type == 'fixed_amount' %}{% assign offer = T_toSave | replace: '{amount}', amt %}{% elsif discount_type == 'fixed_price' %}{% assign offer = T_toPrice | replace: '{amount}', amt %}{% else %}{% assign offer = T_toOff | replace: '{percent}', pc %}{% endif %}
+      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_mixTitle | replace: '{count}', bundle_min | replace: '{total}', bundle_config.handles.size }}{% endif %}</h3>
+      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_mixText | replace: '{count}', bundle_min | replace: '{offer}', offer }}{% endif %}</p>
     {% elsif bundle_type == 'quantity' %}
-  <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Quantity tiers - Buy more, save more{% endif %}</h3>
-  <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Choose how many you want. The more you buy, the more you save.{% endif %}</p>
-{% elsif bundle_type == 'buy_x_get_y' %}
- <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Buy {{ buy_quantity }}, Get {{ get_quantity }} gift{% if get_quantity > 1 %}s{% endif %}{% if gift_discount_type == 'fixed_amount' %} - Save ${{ bundle_percentage }}{% elsif gift_discount_type == 'fixed_price' %} - Gift at ${{ bundle_percentage }}{% else %} - Save {{ bundle_percentage }}%{% endif %}{% endif %}</h3>
- <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Pick {{ buy_quantity }} to buy and {% if automatic_gift %}get{% else %}choose{% endif %} {{ get_quantity }} gift{% if get_quantity > 1 %}s{% endif %}{% if automatic_gift %} automatically{% endif %}.{% endif %}</p>
-{% else %}
-      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{% if discount_type == 'fixed_amount' %}Bundle - Save ${{ bundle_percentage }}{% elsif discount_type == 'fixed_price' %}Bundle - Fixed price ${{ bundle_percentage }}{% else %}Bundle - Save {{ bundle_percentage }}%{% endif %}{% endif %}</h3>
-      <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Buy these {{ bundle_config.handles.size }} products together {% if discount_type == 'fixed_amount' %}and save ${{ bundle_percentage }}.{% elsif discount_type == 'fixed_price' %}for a fixed price of ${{ bundle_percentage }}.{% else %}and save {{ bundle_percentage }}%.{% endif %}{% endif %}</p>
+      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_qtyTitle }}{% endif %}</h3>
+      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_qtyText }}{% endif %}</p>
+    {% elsif bundle_type == 'buy_x_get_y' %}
+      {% if get_quantity > 1 %}{% assign bx_title = T_bxTitleN %}{% else %}{% assign bx_title = T_bxTitle %}{% endif %}
+      {% if automatic_gift %}{% assign bx_text = T_bxAuto %}{% else %}{% assign bx_text = T_bxChoose %}{% endif %}
+      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ bx_title | replace: '{buy}', buy_quantity | replace: '{get}', get_quantity }} - {% if gift_discount_type == 'fixed_amount' %}{{ T_save | replace: '{value}', amt }}{% elsif gift_discount_type == 'fixed_price' %}{{ T_giftAt | replace: '{amount}', amt }}{% else %}{{ T_save | replace: '{value}', pc }}{% endif %}{% endif %}</h3>
+      <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ bx_text | replace: '{buy}', buy_quantity | replace: '{get}', get_quantity }}{% endif %}</p>
+    {% else %}
+      {% if discount_type == 'fixed_amount' %}{% assign head = T_save | replace: '{value}', amt %}{% assign offer = T_andSave | replace: '{value}', amt %}{% elsif discount_type == 'fixed_price' %}{% assign head = T_fixed | replace: '{amount}', amt %}{% assign offer = T_toPrice | replace: '{amount}', amt %}{% else %}{% assign head = T_save | replace: '{value}', pc %}{% assign offer = T_andSave | replace: '{value}', pc %}{% endif %}
+      <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_bundle }} - {{ head }}{% endif %}</h3>
+      <p style="margin0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ T_together | replace: '{count}', bundle_config.handles.size | replace: '{offer}', offer }}{% endif %}</p>
     {% endif %}
-        {% if show_progress != false %}
+    {% if show_progress != false %}
       <div style="margin:0 0 12px;">
         <div style="height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden;">
-      <div id="bundlekit-progress-fill" style="display:block;height:10px;width:0%;background:#7c3aed;border-radius:999px;transition:width .3s;"></div>
+          <div id="bundlekit-progress-fill" style="display:block;height:10px;width:0%;background:#7c3aed;border-radius:999px;transition:width .3s;"></div>
         </div>
         <p id="bundlekit-progress-text" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#374151;"></p>
       </div>
@@ -59,19 +95,23 @@
 
     <div id="bundlekit-list">
       {% if bundle_type == 'quantity' %}
-  {% for tier in bundle_tiers %}
-    <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:0 0 8px;cursor:pointer;">
-      <input type="radio" name="bundlekit-tier-{{ block.id }}-{{ bundle_index }}" class="bundlekit-tier" data-quantity="{{ tier.quantity }}" data-percentage="{{ tier.percentage }}" data-discount-type="{{ tier.discountType | default: 'percentage' }}" {% if forloop.first %}checked{% endif %}>
-   {% assign next_tier = bundle_tiers[forloop.index] %}{% assign qty_plus_one = tier.quantity | plus: 1 %}<span style="flex:1;font-weight:600;">Buy {{ tier.quantity }}{% if next_tier == nil or next_tier.quantity > qty_plus_one %}+{% endif %} {% if tier.discountType == 'fixed_amount' %}- Save ${{ tier.percentage }}{% elsif tier.discountType == 'fixed_price' %}- Fixed price ${{ tier.percentage }}{% else %}- Save {{ tier.percentage }}%{% endif %}</span>
-    </label>
-  {% endfor %}
-{% endif %}
+        {% for tier in bundle_tiers %}
+          <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:0 0 8px;cursor:pointer;">
+            <input type="radio" name="bundlekit-tier-{{ block.id }}-{{ bundle_index }}" class="bundlekit-tier" data-quantity="{{ tier.quantity }}" data-percentage="{{ tier.percentage }}" data-discount-type="{{ tier.discountType | default: 'percentage' }}" {% if forloop.first %}checked{% endif %}>
+            {% assign next_tier = bundle_tiers[forloop.index] %}{% assign qty_plus_one = tier.quantity | plus: 1 %}
+            {% if next_tier == nil or next_tier.quantity > qty_plus_one %}{% assign tier_label = T_buyPlus %}{% else %}{% assign tier_label = T_buy %}{% endif %}
+            {% capture tier_amt %}<bdi dir="ltr">${{ tier.percentage }}</bdi>{% endcapture %}
+            {% capture tier_pc %}<bdi dir="ltr">{{ tier.percentage }}%</bdi>{% endcapture %}
+            <span style="flex:1;font-weight:600;">{{ tier_label | replace: '{count}', tier.quantity }} - {% if tier.discountType == 'fixed_amount' %}{{ T_save | replace: '{value}', tier_amt }}{% elsif tier.discountType == 'fixed_price' %}{{ T_fixed | replace: '{amount}', tier_amt }}{% else %}{{ T_save | replace: '{value}', tier_pc }}{% endif %}</span>
+          </label>
+        {% endfor %}
+      {% endif %}
       {% for handle in bundle_config.handles %}
         {% assign v = all_products[handle] %}
         {% if v and v.available %}
           {% assign v_variant = v.selected_or_first_available_variant %}
           <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;">
-          <input type="checkbox" {% if bundle_type != 'mix_match' and bundle_type != 'buy_x_get_y' %}style="display:none;"{% endif %}
+            <input type="checkbox" {% if bundle_type != 'mix_match' and bundle_type != 'buy_x_get_y' %}style="display:none;"{% endif %}
               class="bundlekit-check"
               data-price="{{ v_variant.price }}"
               data-variant-id="{{ v_variant.id }}"
@@ -83,46 +123,46 @@
             {% endif %}
             <span style="flex:1;">
               <span style="display:block;font-weight:600;">{{ v.title }}</span>
-              <span style="font-size:13px;color:#666;">{{ v_variant.price | money }}</span>
+              <span style="font-size:13px;color:#666;"><bdi>{{ v_variant.price | money }}</bdi></span>
             </span>
           </label>
         {% endif %}
       {% endfor %}
       {% if bundle_type == 'buy_x_get_y' %}
-      <p style="margin:12px 0 8px;font-weight:700;">{% if automatic_gift %}Your gift{% if get_quantity > 1 %}s{% endif %} (automatic):{% else %}Choose your gift{% if get_quantity > 1 %}s{% endif %}:{% endif %}</p>
-  {% for handle in gift_handles %}
-    {% assign v = all_products[handle] %}
-    {% if v and v.available %}
-    {% assign v_variant = v.selected_or_first_available_variant %}
-    {% if gift_discount_type == 'fixed_price' %}
-{% assign gift_price = bundle_percentage | times: 100 | round %}
-{% if gift_price > v_variant.price %}{% assign gift_price = v_variant.price %}{% endif %}
-{% assign gift_discount = v_variant.price | minus: gift_price %}
-{% elsif gift_discount_type == 'fixed_amount' %}
-{% assign gift_discount = bundle_percentage | times: 100 | round %}
-{% if gift_discount > v_variant.price %}{% assign gift_discount = v_variant.price %}{% endif %}
-{% assign gift_price = v_variant.price | minus: gift_discount %}
-{% else %}
-{% assign gift_discount = v_variant.price | times: bundle_percentage | divided_by: 100 %}
-{% assign gift_price = v_variant.price | minus: gift_discount %}
-{% endif %}
-    <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:8px 0;cursor:pointer;">
-      <input type="checkbox" class="bundlekit-gift-check" data-price="{{ v_variant.price }}" data-gift-price="{{ gift_price }}" data-variant-id="{{ v_variant.id }}" data-handle="{{ v.handle }}">
-      {% if v.featured_image %}<img width="48" height="48" src="{{ v.featured_image | image_url: width: 60 }}" alt="{{ v.title | escape }}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">{% endif %}
-      <span style="flex:1;">
-        <span style="display:block;font-weight:600;">{{ v.title }}</span>
-        <span style="font-size:13px;color:#666;">{{ gift_price | money }}{% if bundle_percentage > 0 %} <s>{{ v_variant.price | money }}</s>{% endif %}</span>
-      </span>
-    </label>
-    {% endif %}
-  {% endfor %}
-{% endif %}
+        <p style="margin:12px 0 8px;font-weight:700;">{% if automatic_gift %}{% if get_quantity > 1 %}{{ T_gifts }}{% else %}{{ T_gift }}{% endif %} ({{ T_auto }}):{% else %}{% if get_quantity > 1 %}{{ T_chooseGifts }}{% else %}{{ T_chooseGift }}{% endif %}:{% endif %}</p>
+        {% for handle in gift_handles %}
+          {% assign v = all_products[handle] %}
+          {% if v and v.available %}
+            {% assign v_variant = v.selected_or_first_available_variant %}
+            {% if gift_discount_type == 'fixed_price' %}
+              {% assign gift_price = bundle_percentage | times: 100 | round %}
+              {% if gift_price > v_variant.price %}{% assign gift_price = v_variant.price %}{% endif %}
+              {% assign gift_discount = v_variant.price | minus: gift_price %}
+            {% elsif gift_discount_type == 'fixed_amount' %}
+              {% assign gift_discount = bundle_percentage | times: 100 | round %}
+              {% if gift_discount > v_variant.price %}{% assign gift_discount = v_variant.price %}{% endif %}
+              {% assign gift_price = v_variant.price | minus: gift_discount %}
+            {% else %}
+              {% assign gift_discount = v_variant.price | times: bundle_percentage | divided_by: 100 %}
+              {% assign gift_price = v_variant.price | minus: gift_discount %}
+            {% endif %}
+            <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:8px 0;cursor:pointer;">
+              <input type="checkbox" class="bundlekit-gift-check" data-price="{{ v_variant.price }}" data-gift-price="{{ gift_price }}" data-variant-id="{{ v_variant.id }}" data-handle="{{ v.handle }}">
+              {% if v.featured_image %}<img width="48" height="48" src="{{ v.featured_image | image_url: width: 60 }}" alt="{{ v.title | escape }}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">{% endif %}
+              <span style="flex:1;">
+                <span style="display:block;font-weight:600;">{{ v.title }}</span>
+                <span style="font-size:13px;color:#666;"><bdi>{{ gift_price | money }}</bdi>{% if bundle_percentage > 0 %} <s><bdi>{{ v_variant.price | money }}</bdi></s>{% endif %}</span>
+              </span>
+            </label>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
     </div>
 
     <p id="bundlekit-count" style="font-size:13px;color:#666;margin:8px 0;"></p>
-    <p style="font-size:16px;font-weight:700;margin:8px 0;">Total: <span id="bundlekit-total">-</span></p>
+    <p style="font-size:16px;font-weight:700;margin:8px 0;">{{ T_total }}: <span id="bundlekit-total">-</span></p>
     <button id="bundlekit-add" type="button" style="width:100%;padding:12px;border-radius:8px;background:{{ block_color }};color:#fff;font-weight:700;cursor:pointer;">
-            {% if button_text != '' %}{{ button_text }}{% else %}{% if bundle_type == 'mix_match' %}Add my {{ bundle_min }} products to cart{% else %}Add bundle to cart{% endif %}{% endif %}
+      {% if button_text == 'I want this' %}{{ T_want }}{% elsif button_text != '' %}{{ button_text }}{% elsif bundle_type == 'mix_match' %}{{ T_addMy | replace: '{count}', bundle_min }}{% else %}{{ T_addBundle }}{% endif %}
     </button>
     <p id="bundlekit-msg" style="font-size:13px;color:#b42318;margin:8px 0 0;display:none;"></p>
   </div>
@@ -131,110 +171,133 @@
   (function(){
     var box = document.getElementById('bundlekit-box-{{ block.id }}-{{ bundle_index }}');
     if(!box) return;
+    // i18n: same dictionary as Liquid
+    var keys = {{ i18n_keys | json }};
+    var values = {{ i18n | json }};
+    var T = {};
+    keys.forEach(function(k, i){ T[k] = values[i]; });
+    function tr(key, vars){
+      var s = T[key] || '';
+      for(var k in vars){ s = s.split('{' + k + '}').join(vars[k]); }
+      return s;
+    }
+    // keeps prices and numbers left-to-right inside Arabic text
+    function ltr(x){ return '\u2066' + x + '\u2069'; }
+    function offerLabel(type, value){
+      if(type === 'fixed_amount') return tr('save', { value: ltr('$' + value) });
+      if(type === 'fixed_price') return tr('fixed', { amount: ltr('$' + value) });
+      return tr('save', { value: ltr(value + '%') });
+    }
+
     var isMix = '{{ bundle_type }}' === 'mix_match';
-      var isQuantity = '{{ bundle_type }}' === 'quantity';
-      var isBuyXGetY = '{{ bundle_type }}' === 'buy_x_get_y';
-  var buyQuantity = {{ buy_quantity }};
-  var getQuantity = {{ get_quantity }};
+    var isQuantity = '{{ bundle_type }}' === 'quantity';
+    var isBuyXGetY = '{{ bundle_type }}' === 'buy_x_get_y';
+    var buyQuantity = {{ buy_quantity }};
+    var getQuantity = {{ get_quantity }};
     var automaticGift = {{ automatic_gift }};
     var minItems = {{ bundle_min }};
     var pct = {{ bundle_percentage }}; var discountType = '{{ discount_type }}';
     var checks = box.querySelectorAll('.bundlekit-check');
-      var giftChecks = box.querySelectorAll('.bundlekit-gift-check');
-      var tierRadios = box.querySelectorAll('.bundlekit-tier');
-      var totalEl = box.querySelector('#bundlekit-total');
-      var badgeEl = box.querySelector('#bundlekit-badge');
-      var countEl = box.querySelector('#bundlekit-count');
-      var btn = box.querySelector('#bundlekit-add');
-      var msgEl = box.querySelector('#bundlekit-msg');
-      var progressFill = box.querySelector('#bundlekit-progress-fill');
+    var giftChecks = box.querySelectorAll('.bundlekit-gift-check');
+    var tierRadios = box.querySelectorAll('.bundlekit-tier');
+    var totalEl = box.querySelector('#bundlekit-total');
+    var badgeEl = box.querySelector('#bundlekit-badge');
+    var countEl = box.querySelector('#bundlekit-count');
+    var btn = box.querySelector('#bundlekit-add');
+    var btnLabel = btn.textContent;
+    var msgEl = box.querySelector('#bundlekit-msg');
+    var progressFill = box.querySelector('#bundlekit-progress-fill');
     var progressText = box.querySelector('#bundlekit-progress-text');
     var countdownEl = box.querySelector('#bundlekit-countdown');
     function formatMoney(cents){
       return (cents/100).toFixed(2);
     }
+    function totalLabel(now, before){
+      var text = ltr(formatMoney(now));
+      if(before !== null) text += ' (' + tr('was', { amount: ltr(formatMoney(before)) }) + ')';
+      return text;
+    }
     function selectedTier(){
-  var chosen = null;
-  tierRadios.forEach(function(r){ if(r.checked) chosen = r; });
-  return chosen;
+      var chosen = null;
+      tierRadios.forEach(function(r){ if(r.checked) chosen = r; });
+      return chosen;
     }
     function update(){
       if(isQuantity){
-  var tier = selectedTier();
-  if(badgeEl && tier) badgeEl.textContent = tier.getAttribute('data-discount-type') === 'fixed_amount' ? 'Save $' + tier.getAttribute('data-percentage') : tier.getAttribute('data-discount-type') === 'fixed_price' ? 'Fixed price $' + tier.getAttribute('data-percentage') : '-' + tier.getAttribute('data-percentage') + '%';
-  var firstCheck = checks[0];
-  if(!tier || !firstCheck){
-    totalEl.textContent = '-';
-    btn.disabled = true;
-    btn.style.opacity = '0.5';
-    return;
-  }
-  var qty = parseInt(tier.getAttribute('data-quantity'),10) || 1;
-  var tierPct = parseFloat(tier.getAttribute('data-percentage')) || 0; var tierType = tier.getAttribute('data-discount-type') || 'percentage';
-  var price = parseInt(firstCheck.getAttribute('data-price'),10) || 0;
-  var sumQ = price * qty;
-  var discountedQ = tierType === 'fixed_amount' ? Math.max(0, sumQ - Math.round(tierPct * 100)) : tierType === 'fixed_price' ? Math.round(tierPct * 100) : (price - Math.floor(price * tierPct / 100)) * qty;
-  totalEl.textContent = formatMoney(discountedQ) + ' (was ' + formatMoney(sumQ) + ')';
-  countEl.textContent = tierType === 'fixed_amount' ? 'Buy ' + qty + ' - Save $' + tierPct : tierType === 'fixed_price' ? 'Buy ' + qty + ' - Fixed price $' + tierPct : 'Buy ' + qty + ' - Save ' + tierPct + '%';
-  btn.disabled = false;
-  btn.style.opacity = '1';
-  msgEl.style.display = 'none';
-              if(progressFill && progressText){
-        var maxTierQtyQ = 1;
-        tierRadios.forEach(function(r){ var q2 = parseInt(r.getAttribute('data-quantity'),10) || 1; if(q2 > maxTierQtyQ) maxTierQtyQ = q2; });
-        progressFill.style.width = Math.min(100, Math.round(1 * 100)) + '%';
-        progressText.textContent = true ? '✅ Discount unlocked!' : (maxTierQtyQ - qty) + ' more to unlock your discount!';
-              }
-  return;
+        var tier = selectedTier();
+        if(badgeEl && tier){
+          var bType = tier.getAttribute('data-discount-type');
+          var bValue = tier.getAttribute('data-percentage');
+          badgeEl.textContent = bType === 'fixed_amount' || bType === 'fixed_price' ? offerLabel(bType, bValue) : ltr('-' + bValue + '%');
+        }
+        var firstCheck = checks[0];
+        if(!tier || !firstCheck){
+          totalEl.textContent = '-';
+          btn.disabled = true;
+          btn.style.opacity = '0.5';
+          return;
+        }
+        var qty = parseInt(tier.getAttribute('data-quantity'),10) || 1;
+        var tierPct = parseFloat(tier.getAttribute('data-percentage')) || 0; var tierType = tier.getAttribute('data-discount-type') || 'percentage';
+        var price = parseInt(firstCheck.getAttribute('data-price'),10) || 0;
+        var sumQ = price * qty;
+        var discountedQ = tierType === 'fixed_amount' ? Math.max(0, sumQ - Math.round(tierPct * 100)) : tierType === 'fixed_price' ? Math.round(tierPct * 100) : (price - Math.floor(price * tierPct / 100)) * qty;
+        totalEl.textContent = totalLabel(discountedQ, sumQ);
+        countEl.textContent = tr('buy', { count: qty }) + ' - ' + offerLabel(tierType, tierPct);
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        msgEl.style.display = 'none';
+        if(progressFill && progressText){
+          progressFill.style.width = '100%';
+          progressText.textContent = '✅ ' + T.unlocked;
+        }
+        return;
       }
       var selected = [];
       if(!isMix && !isBuyXGetY){ checks.forEach(function(c){ c.checked = true; c.disabled = true; }); }
       checks.forEach(function(c){ if(c.checked) selected.push(c); });
       if(isBuyXGetY && automaticGift){
-  giftChecks.forEach(function(c, i){
-    c.checked = selected.length === buyQuantity && i < getQuantity;
-    c.disabled = true;
-  });
+        giftChecks.forEach(function(c, i){
+          c.checked = selected.length === buyQuantity && i < getQuantity;
+          c.disabled = true;
+        });
       }
       var sum = 0;
       selected.forEach(function(c){ sum += parseInt(c.getAttribute('data-price'),10) || 0; });
-    var discounted = 0;
-selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) || 0; discounted += discountType === 'fixed_amount' || discountType === 'fixed_price' ? 0 : p - Math.floor(p * pct / 100); }); if(discountType === 'fixed_amount' && !isBuyXGetY) discounted = Math.max(0, sum - Math.round(pct * 100)); else if(discountType === 'fixed_price' && !isBuyXGetY) discounted = Math.round(pct * 100);
-          var selectedGifts = [];
-    if(isBuyXGetY){
-      discounted = sum;
-      giftChecks.forEach(function(c){
-        if(c.checked){
-          selectedGifts.push(c);
-          var gp = parseInt(c.getAttribute('data-price'),10) || 0;
-          sum += gp;
-          discounted += parseInt(c.getAttribute('data-gift-price'),10) || 0;
-        }
-      });
-    }
+      var discounted = 0;
+      selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) || 0; discounted += discountType === 'fixed_amount' || discountType === 'fixed_price' ? 0 : p - Math.floor(p * pct / 100); });
+      if(discountType === 'fixed_amount' && !isBuyXGetY) discounted = Math.max(0, sum - Math.round(pct * 100));
+      else if(discountType === 'fixed_price' && !isBuyXGetY) discounted = Math.round(pct * 100);
+      var selectedGifts = [];
+      if(isBuyXGetY){
+        discounted = sum;
+        giftChecks.forEach(function(c){
+          if(c.checked){
+            selectedGifts.push(c);
+            var gp = parseInt(c.getAttribute('data-price'),10) || 0;
+            sum += gp;
+            discounted += parseInt(c.getAttribute('data-gift-price'),10) || 0;
+          }
+        });
+      }
       if(selected.length === 0){
         totalEl.textContent = '-';
       } else {
-        var showDiscounted = !isMix || selected.length === minItems; totalEl.textContent = formatMoney(showDiscounted ? discounted : sum) + (showDiscounted && discounted !== sum ? ' (was ' + formatMoney(sum) + ')' : '');
+        var showDiscounted = !isMix || selected.length === minItems;
+        totalEl.textContent = totalLabel(showDiscounted ? discounted : sum, showDiscounted && discounted !== sum ? sum : null);
       }
-          if(progressFill && progressText){
-      var needBar = 1;
-      var haveBar = 0;
-      if(isMix){ needBar = minItems; haveBar = selected.length; }
-      else if(isBuyXGetY){ needBar = buyQuantity + getQuantity; haveBar = selected.length + selectedGifts.length; }
-      else if(isQuantity){
-        var maxTierQty = 1;
-        tierRadios.forEach(function(r){ var q = parseInt(r.getAttribute('data-quantity'),10) || 1; if(q > maxTierQty) maxTierQty = q; });
-        needBar = maxTierQty;
-        haveBar = selectedTier() ? (parseInt(selectedTier().getAttribute('data-quantity'),10) || 1) : 1;
+      if(progressFill && progressText){
+        var needBar = 1;
+        var haveBar = 0;
+        if(isMix){ needBar = minItems; haveBar = selected.length; }
+        else if(isBuyXGetY){ needBar = buyQuantity + getQuantity; haveBar = selected.length + selectedGifts.length; }
+        else { needBar = checks.length || 1; haveBar = selected.length; }
+        var pctBar = Math.min(100, Math.round(haveBar / needBar * 100));
+        progressFill.style.width = pctBar + '%';
+        progressText.textContent = haveBar >= needBar ? '✅ ' + T.unlocked : tr('more', { count: needBar - haveBar });
       }
-      else { needBar = checks.length || 1; haveBar = selected.length; }
-      var pctBar = Math.min(100, Math.round(haveBar / needBar * 100));
-      progressFill.style.width = pctBar + '%';
-      progressText.textContent = haveBar >= needBar ? '✅ Discount unlocked!' : (needBar - haveBar) + ' more to unlock your discount!';
-          }
       if(isMix){
-        countEl.textContent = 'You picked ' + selected.length + ' / ' + minItems;
+        countEl.textContent = tr('picked', { picked: selected.length, count: minItems });
         if(selected.length === minItems){
           btn.disabled = false;
           btn.style.opacity = '1';
@@ -244,20 +307,20 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
           btn.style.opacity = '0.5';
           msgEl.style.display = 'block';
           if(selected.length < minItems){
-            msgEl.textContent = 'Pick ' + (minItems - selected.length) + ' more to unlock the discount.';
+            msgEl.textContent = tr('pickMore', { count: minItems - selected.length });
           } else {
-            msgEl.textContent = 'You picked too many. Please pick exactly ' + minItems + '.';
+            msgEl.textContent = tr('tooMany', { count: minItems });
           }
         }
-          } else if(isBuyXGetY){
-      countEl.textContent = 'You picked ' + selected.length + ' / ' + buyQuantity + ' to buy, ' + selectedGifts.length + ' / ' + getQuantity + (getQuantity > 1 ? ' gifts' : ' gift');
-      var okBuyGet = selected.length === buyQuantity && selectedGifts.length === getQuantity;
-      btn.disabled = !okBuyGet;
-      btn.style.opacity = okBuyGet ? '1' : '0.5';
-      msgEl.style.display = okBuyGet ? 'none' : 'block';
-      if(!okBuyGet) msgEl.textContent = automaticGift ? 'Pick exactly ' + buyQuantity + ' to buy. ' + (getQuantity > 1 ? 'Gifts' : 'Gift') + ' added automatically.' : 'Pick exactly ' + buyQuantity + ' to buy and ' + getQuantity + (getQuantity > 1 ? ' gifts.' : ' gift.');
-    } else {
-        countEl.textContent = selected.length + ' products in this bundle';
+      } else if(isBuyXGetY){
+        countEl.textContent = tr('pickedBx', { picked: selected.length, buy: buyQuantity, chosen: selectedGifts.length, get: getQuantity });
+        var okBuyGet = selected.length === buyQuantity && selectedGifts.length === getQuantity;
+        btn.disabled = !okBuyGet;
+        btn.style.opacity = okBuyGet ? '1' : '0.5';
+        msgEl.style.display = okBuyGet ? 'none' : 'block';
+        if(!okBuyGet) msgEl.textContent = tr(automaticGift ? 'needAuto' : 'need', { buy: buyQuantity, get: getQuantity });
+      } else {
+        countEl.textContent = tr('inBundle', { count: selected.length });
         btn.disabled = selected.length === 0;
         btn.style.opacity = selected.length === 0 ? '0.5' : '1';
       }
@@ -270,65 +333,65 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
           if(selected.length > minItems){
             c.checked = false;
             msgEl.style.display = 'block';
-            msgEl.textContent = 'You can only pick ' + minItems + ' products.';
+            msgEl.textContent = tr('only', { count: minItems });
           }
         }
         update();
       });
     });
-      if(isBuyXGetY){
-    checks.forEach(function(c){
-      c.addEventListener('change', function(){
-        var picked = [];
-        checks.forEach(function(x){ if(x.checked) picked.push(x); });
-        if(picked.length > buyQuantity){
-          c.checked = false;
-          msgEl.style.display = 'block';
-          msgEl.textContent = 'You can only pick ' + buyQuantity + ' to buy.';
-        }
-        update();
+    if(isBuyXGetY){
+      checks.forEach(function(c){
+        c.addEventListener('change', function(){
+          var picked = [];
+          checks.forEach(function(x){ if(x.checked) picked.push(x); });
+          if(picked.length > buyQuantity){
+            c.checked = false;
+            msgEl.style.display = 'block';
+            msgEl.textContent = tr('onlyBuy', { count: buyQuantity });
+          }
+          update();
+        });
       });
-    });
-    giftChecks.forEach(function(c){
-      c.addEventListener('change', function(){
-        var pickedGifts = [];
-        giftChecks.forEach(function(x){ if(x.checked) pickedGifts.push(x); });
-        if(pickedGifts.length > getQuantity){
-          c.checked = false;
-          msgEl.style.display = 'block';
-       msgEl.textContent = 'You can only pick ' + getQuantity + (getQuantity > 1 ? ' gifts.' : ' gift.');
-        }
-        update();
+      giftChecks.forEach(function(c){
+        c.addEventListener('change', function(){
+          var pickedGifts = [];
+          giftChecks.forEach(function(x){ if(x.checked) pickedGifts.push(x); });
+          if(pickedGifts.length > getQuantity){
+            c.checked = false;
+            msgEl.style.display = 'block';
+            msgEl.textContent = tr('onlyGift', { count: getQuantity });
+          }
+          update();
+        });
       });
-    });
-      }
+    }
     tierRadios.forEach(function(r){
-  r.addEventListener('change', function(){
-    update();
-  });
-});
+      r.addEventListener('change', function(){
+        update();
+      });
+    });
     btn.addEventListener('click', function(){
       var selected = [];
       checks.forEach(function(c){ if(c.checked) selected.push(c); });
       if(isMix && selected.length !== minItems){
         msgEl.style.display = 'block';
-        msgEl.textContent = 'Please pick exactly ' + minItems + ' products.';
+        msgEl.textContent = tr('exactly', { count: minItems });
         return;
       }
       if(isQuantity && checks[0]) selected = [checks[0]];
       if(selected.length === 0) return;
       btn.disabled = true;
-      btn.textContent = 'Adding...';
+      btn.textContent = T.adding;
       var items = selected.map(function(c){
-            return { id: parseInt(c.getAttribute('data-variant-id'),10), quantity: isQuantity && selectedTier() ? parseInt(selectedTier().getAttribute('data-quantity'),10) || 1 : 1 };
+        return { id: parseInt(c.getAttribute('data-variant-id'),10), quantity: isQuantity && selectedTier() ? parseInt(selectedTier().getAttribute('data-quantity'),10) || 1 : 1 };
       });
-          if(isBuyXGetY){
-      giftChecks.forEach(function(c){
-        if(c.checked){
-          items.push({ id: parseInt(c.getAttribute('data-variant-id'),10), quantity: 1, properties: { _bundlekit_role: 'gift' } });
-        }
-      });
+      if(isBuyXGetY){
+        giftChecks.forEach(function(c){
+          if(c.checked){
+            items.push({ id: parseInt(c.getAttribute('data-variant-id'),10), quantity: 1, properties: { _bundlekit_role: 'gift' } });
           }
+        });
+      }
       fetch('/cart/add.js', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: items }) })
       .then(function(r){ return r.json(); })
       .then(function(){
@@ -336,33 +399,33 @@ selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) 
       })
       .catch(function(){
         btn.disabled = false;
-        btn.textContent = 'Add bundle to cart';
+        btn.textContent = btnLabel;
         msgEl.style.display = 'block';
-        msgEl.textContent = 'Could not add to cart. Please try again.';
+        msgEl.textContent = T.error;
       });
     });
-      if(countdownEl){
-    var endTime = new Date(countdownEl.getAttribute('data-end')).getTime();
-    function tickCountdown(){
-      var diff = endTime - Date.now();
-      if(isNaN(endTime) || diff <= 0){ countdownEl.textContent = '⏰ Offer ended'; return; }
-      var s = Math.floor(diff / 1000);
-      var d = Math.floor(s / 86400);
-      var h = Math.floor(s % 86400 / 3600);
-      var m = Math.floor(s % 3600 / 60);
-      var sec = s % 60;
-      function pad(n){ return (n < 10 ? '0' : '') + n; }
-      countdownEl.textContent = '⏰ Offer ends in ' + (d > 0 ? d + 'd ' : '') + pad(h) + ':' + pad(m) + ':' + pad(sec);
-    }
-    tickCountdown();
-    setInterval(tickCountdown, 1000);
+    if(countdownEl){
+      var endTime = new Date(countdownEl.getAttribute('data-end')).getTime();
+      function tickCountdown(){
+        var diff = endTime - Date.now();
+        if(isNaN(endTime) || diff <= 0){ countdownEl.textContent = '⏰ ' + T.ended; return; }
+        var s = Math.floor(diff / 1000);
+        var d = Math.floor(s / 86400);
+        var h = Math.floor(s % 86400 / 3600);
+        var m = Math.floor(s % 3600 / 60);
+        var sec = s % 60;
+        function pad(n){ return (n < 10 ? '0' : '') + n; }
+        countdownEl.textContent = '⏰ ' + tr('ends', { time: (d > 0 ? d + T.day + ' ' : '') + ltr(pad(h) + ':' + pad(m) + ':' + pad(sec)) });
       }
+      tickCountdown();
+      setInterval(tickCountdown, 1000);
+    }
     update();
     window.addEventListener('pageshow', function(){ setTimeout(update, 0); });
   })();
   </script>
 {% endif %}
-  {% endfor %}
+{% endfor %}
 {% schema %}
 {
   "name": "Bundlekit",
