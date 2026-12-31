@@ -622,6 +622,7 @@ const [blockRadius, setBlockRadius] = useState(10);
             setShowProgress(true);
       setShowCountdown(false);
       setOfferEndDate("");
+      setAllowDiscountCodes(true);
       setSelected([]);
       setEditPercentage(10);
       setBundleType("fixed");
