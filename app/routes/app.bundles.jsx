@@ -129,7 +129,7 @@ export const loader = async ({ request }) => {
       buyQuantity: Number(config.buyQuantity) || 0,
       getQuantity: Number(config.getQuantity) || 0,
       giftDiscountType: ["percentage", "fixed_amount", "fixed_price"].includes(config.giftDiscountType) ? config.giftDiscountType : "percentage",
-      automaticGift: config.automaticGift === true,
+      automaticGift: config.automaticGift === true, allowDiscountCodes: config.allowDiscountCodes !== false,
       giftProducts: [],
         products: [],
       });
@@ -235,7 +235,7 @@ export const action = async ({ request }) => {
             title: node.discount?.title || "Bundle",
             functionHandle: "bundle-discount",
             discountClasses: ["PRODUCT"],
-            combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
+            combinesWith: { orderDiscounts: (typeof allowDiscountCodes !== "undefined" ? allowDiscountCodes : config.allowDiscountCodes !== false), productDiscounts: false, shippingDiscounts: true },
             metafields: [{ namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(newConfig) }],
           },
         });
@@ -386,6 +386,7 @@ export const action = async ({ request }) => {
     const giftDiscountType = ["percentage", "fixed_amount", "fixed_price"].includes(form.get("giftDiscountType")) ? form.get("giftDiscountType") : "percentage";
   const discountType = ["percentage", "fixed_amount", "fixed_price"].includes(form.get("discountType")) ? form.get("discountType") : "percentage";
   const automaticGift = form.get("automaticGift") === "true";
+  const allowDiscountCodes = form.get("allowDiscountCodes") === "true";
   const editDiscountId = String(form.get("editDiscountId") || "");
   let products = [];
   let oldProductIds = [];
@@ -430,7 +431,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
   const handles = products.map((p) => p.handle);
     const giftProductIds = giftProducts.map((p) => p.id);
   const giftHandles = giftProducts.map((p) => p.handle);
-  const config = { productIds, percentage, discountType, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length, giftProductIds: bundleType === "buy_x_get_y" ? giftProductIds : [], giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false };
+  const config = { productIds, percentage, discountType, bundleType, blockTitle, blockColor, blockText, buttonText, blockBgColor, showBadge, blockRadius, showProgress, showCountdown, offerEndDate, tiers: bundleType === "quantity" ? tiers : [], minItems: bundleType === "mix_match" ? minItems : productIds.length, giftProductIds: bundleType === "buy_x_get_y" ? giftProductIds : [], giftHandles: bundleType === "buy_x_get_y" ? giftHandles : [], buyQuantity: bundleType === "buy_x_get_y" ? buyQuantity : 0, getQuantity: bundleType === "buy_x_get_y" ? getQuantity : 0, giftDiscountType: bundleType === "buy_x_get_y" ? giftDiscountType : "percentage", automaticGift: bundleType === "buy_x_get_y" ? automaticGift : false, allowDiscountCodes };
   try {
     if (editDiscountId) {
       const updateData = await runGraphQL(
@@ -448,7 +449,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
             title,
             functionHandle: "bundle-discount",
             discountClasses: ["PRODUCT"],
-            combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
+            combinesWith: { orderDiscounts: (typeof allowDiscountCodes !== "undefined" ? allowDiscountCodes : config.allowDiscountCodes !== false), productDiscounts: false, shippingDiscounts: true },
             metafields: [{ namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(config) }],
           },
         }
@@ -476,7 +477,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
             functionHandle: "bundle-discount",
             startsAt: new Date().toISOString(),
             discountClasses: ["PRODUCT"],
-            combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
+            combinesWith: { orderDiscounts: (typeof allowDiscountCodes !== "undefined" ? allowDiscountCodes : config.allowDiscountCodes !== false), productDiscounts: false, shippingDiscounts: true },
             metafields: [{ namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(config) }],
           },
         }
@@ -558,6 +559,7 @@ export default function Bundles() {
   const [buttonText, setButtonText] = useState("");
 const [blockBgColor, setBlockBgColor] = useState("#ffffff");
   const [showBadge, setShowBadge] = useState(true);
+  const [allowDiscountCodes, setAllowDiscountCodes] = useState(true);
 const [blockRadius, setBlockRadius] = useState(10); 
     const [showProgress, setShowProgress] = useState(true);
   const [showCountdown, setShowCountdown] = useState(false);
@@ -683,6 +685,7 @@ const [blockRadius, setBlockRadius] = useState(10);
    setGiftDiscountType(bundle.giftDiscountType || "percentage");
     setDiscountType(bundle.discountType || "percentage");
     setAutomaticGift(bundle.automaticGift === true);
+    setAllowDiscountCodes(bundle.allowDiscountCodes !== false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -820,6 +823,7 @@ const [blockRadius, setBlockRadius] = useState(10);
         </label>
          <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, margin: "0 0 16px" }}>
           <input type="checkbox" name="showCountdown" value="true" checked={showCountdown} onChange={(e) => setShowCountdown(e.target.checked)} style={{ width: 18, height: 18 }} />
+            <label style={{ display: "block", margin: "4px 0 12px", fontSize: 14 }}><input type="checkbox" name="allowDiscountCodes" value="true" checked={allowDiscountCodes} onChange={(e) => setAllowDiscountCodes(e.target.checked)} style={{ width: 18, height: 18 }} /> Allow discount codes with this bundle</label>
           Show countdown
         </label>
         {showCountdown && (
