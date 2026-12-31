@@ -100,7 +100,7 @@
           <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin:0 0 8px;cursor:pointer;">
             <input type="radio" name="bundlekit-tier-{{ block.id }}-{{ bundle_index }}" class="bundlekit-tier" data-quantity="{{ tier.quantity }}" data-percentage="{{ tier.percentage }}" data-discount-type="{{ tier.discountType | default: 'percentage' }}" {% if forloop.first %}checked{% endif %}>
             {% assign next_tier = bundle_tiers[forloop.index] %}{% assign qty_plus_one = tier.quantity | plus: 1 %}
-            {% if next_tier == nil or next_tier.quantity > qty_plus_one %}{% assign tier_label = T_buyPlus %}{% else %}{% assign tier_label = T_buy %}{% endif %}
+            {% if tier.discountType == 'fixed_price' %}{% assign tier_label = T_buy %}{% elsif next_tier == nil or next_tier.quantity > qty_plus_one %}{% assign tier_label = T_buyPlus %}{% else %}{% assign tier_label = T_buy %}{% endif %}
             {% capture tier_amt %}<bdi dir="ltr">{{ cart.currency.symbol }}{{ tier.percentage }}</bdi>{% endcapture %}
             {% capture tier_pc %}<bdi dir="ltr">{{ tier.percentage }}%</bdi>{% endcapture %}
             <span style="flex:1;font-weight:600;">{{ tier_label | replace: ph_count, tier.quantity }} - {% if tier.discountType == 'fixed_amount' %}{{ T_save | replace: ph_value, tier_amt }}{% elsif tier.discountType == 'fixed_price' %}{{ T_fixed | replace: ph_amount, tier_amt }}{% else %}{{ T_save | replace: ph_value, tier_pc }}{% endif %}</span>
