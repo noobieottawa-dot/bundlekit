@@ -79,6 +79,7 @@ export const loader = async ({ request }) => {
     const start30 = dayKeyAt(29);
     const since = start30 < monthStart ? start30 : monthStart;
 
+    let shopTz = "UTC";
     const orders = [];
     let currency = "USD";
     let after = null;
@@ -88,13 +89,14 @@ export const loader = async ({ request }) => {
         admin,
         `#graphql
         query DashboardOrders($query: String!, $after: String) {
-          shop { currencyCode }
+          shop { currencyCode ianaTimezone }
           orders(first: 100, after: $after, query: $query, sortKey: CREATED_AT, reverse: true) {
             pageInfo { hasNextPage endCursor }
             nodes {
               id
               createdAt
               totalPriceSet { shopMoney { amount } }
+              totalRefundedSet { shopMoney { amount } }
               lineItems(first: 50) {
                 nodes {
                   quantity
@@ -115,6 +117,7 @@ export const loader = async ({ request }) => {
         { query: `created_at:>=${since}`, after },
       );
       currency = data.shop?.currencyCode || currency;
+      shopTz = data.shop?.ianaTimezone || shopTz;
       orders.push(...data.orders.nodes);
       if (!data.orders.pageInfo.hasNextPage) break;
       after = data.orders.pageInfo.endCursor;
@@ -128,10 +131,11 @@ export const loader = async ({ request }) => {
     const bundleCounts = {};
     const pairCounts = {};
 
+    const shopDay = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: shopTz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
     // Charts: last 30 days
     const series = [];
     for (let i = days - 1; i >= 0; i--) {
-      const key = dayKeyAt(i);
+      const key = shopDay(new Date(Date.now() - i * 86400000));
       const date = new Date(key + "T00:00:00Z");
       series.push({
         date: key,
@@ -148,7 +152,9 @@ export const loader = async ({ request }) => {
     const withoutB = { total: 0, count: 0 };
 
     for (const order of orders) {
-      const dayKey = String(order.createdAt || "").slice(0, 10);
+      const dayKey = order.createdAt ? shopDay(new Date(order.createdAt)) : "";
+      const refundTotal = amountOf(order.totalPriceSet) + amountOf(order.totalRefundedSet);
+      const refundFactor = refundTotal > 0 ? Math.max(0, 1 - amountOf(order.totalRefundedSet) / refundTotal) : 1;
       const inMonth = dayKey >= monthStart;
       const in30 = dayKey >= start30;
       const bundleProductIds = new Set();
@@ -165,7 +171,7 @@ export const loader = async ({ request }) => {
           return t.startsWith("Pack -") || bundles.some((b) => b.title === t);
         });
         if (!packAllocations.length) continue;
-        const revenue = amountOf(line.discountedTotalSet);
+        const revenue = amountOf(line.discountedTotalSet) * refundFactor;
         if (line.product?.id) bundleProductIds.add(line.product.id);
         const title = packAllocations
           .map((x) => x.discountApplication.title)
@@ -174,7 +180,7 @@ export const loader = async ({ request }) => {
         bundleLines.push({
           title,
           revenue,
-          discount: packAllocations.reduce((s, x) => s + amountOf(x.allocatedAmountSet), 0),
+          discount: packAllocations.reduce((s, x) => s + amountOf(x.allocatedAmountSet), 0) * refundFactor,
         });
       }
 
@@ -182,8 +188,8 @@ export const loader = async ({ request }) => {
       let names = [...matchedTitles];
       if (hasBundle && !names.length) {
         const match = bundles
-          .filter((b) => [...bundleProductIds].every((id) => b.productIds.includes(id)))
-          .sort((x, y) => x.productIds.length - y.productIds.length)[0];
+          .filter((b) => [...bundleProductIds].some((id) => b.productIds.includes(id)))
+          .sort((x, y) => [...bundleProductIds].filter((id) => y.productIds.includes(id)).length - [...bundleProductIds].filter((id) => x.productIds.includes(id)).length || x.productIds.length - y.productIds.length)[0];
         names = [match ? match.title : "Unknown bundle"];
       }
 
