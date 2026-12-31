@@ -823,9 +823,9 @@ const [blockRadius, setBlockRadius] = useState(10);
         </label>
          <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, margin: "0 0 16px" }}>
           <input type="checkbox" name="showCountdown" value="true" checked={showCountdown} onChange={(e) => setShowCountdown(e.target.checked)} style={{ width: 18, height: 18 }} />
-            <label style={{ display: "block", margin: "4px 0 12px", fontSize: 14 }}><input type="checkbox" name="allowDiscountCodes" value="true" checked={allowDiscountCodes} onChange={(e) => setAllowDiscountCodes(e.target.checked)} style={{ width: 18, height: 18 }} /> Allow discount codes with this bundle</label>
           Show countdown
         </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, margin: "0 0 16px" }}><input type="checkbox" name="allowDiscountCodes" value="true" checked={allowDiscountCodes} onChange={(e) => setAllowDiscountCodes(e.target.checked)} style={{ width: 18, height: 18 }} /> Allow discount codes with this bundle</label>
         {showCountdown && (
                     <label style={{ display: "block", fontWeight: 600, margin: "0 0 16px" }}>
             Offer end date
