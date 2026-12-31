@@ -31,3 +31,8 @@ redirect_urls = [ "https://bundlekit.onrender.com/api/auth" ]
 
 [network_access]
 allowed_sources = ["https://bundlekit.onrender.com"]
+
+[app_proxy]
+url = "https://bundlekit.onrender.com/apps/bundlekit"
+subpath = "bundlekit"
+prefix = "apps"
