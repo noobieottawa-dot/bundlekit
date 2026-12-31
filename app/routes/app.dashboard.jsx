@@ -188,8 +188,8 @@ export const loader = async ({ request }) => {
       let names = [...matchedTitles];
       if (hasBundle && !names.length) {
         const match = bundles
-          .filter((b) => [...bundleProductIds].some((id) => b.productIds.includes(id)))
-          .sort((x, y) => [...bundleProductIds].filter((id) => y.productIds.includes(id)).length - [...bundleProductIds].filter((id) => x.productIds.includes(id)).length || x.productIds.length - y.productIds.length)[0];
+          .filter((b) => [...bundleProductIds].every((id) => b.productIds.includes(id)))
+          .sort((x, y) => x.productIds.length - y.productIds.length)[0];
         names = [match ? match.title : "Unknown bundle"];
       }
 
@@ -243,9 +243,8 @@ export const loader = async ({ request }) => {
       .sort((a, b) => b.count - a.count)
       .slice(0, 4);
     const bundlesSold = Object.values(bundleCounts).reduce((s, v) => s + v, 0);
-    const avgDiscount = bundles.length
-      ? Math.round(bundles.reduce((s, b) => s + (b.percentage || 0), 0) / bundles.length)
-      : 0;
+    const pctBundles = bundles.filter((b) => b.percentage > 0 && b.percentage <= 100);
+    const avgDiscount = pctBundles.length ? Math.round(pctBundles.reduce((s, b) => s + b.percentage, 0) / pctBundles.length) : 0;
     const average = (g) => (g.count ? round(g.total / g.count) : 0);
 
     return {
