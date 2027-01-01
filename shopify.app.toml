@@ -24,14 +24,14 @@ api_version = "2026-07"
   compliance_topics = [ "shop/redact" ]
 
 [access_scopes]
-scopes = "read_products,write_products,write_discounts,read_orders"
+scopes = "read_products,write_products,write_discounts,read_orders,write_app_proxy"
 
 [auth]
 redirect_urls = [ "https://bundlekit.onrender.com/api/auth" ]
+use_legacy_install_flow = false
 
 [network_access]
 allowed_sources = ["https://bundlekit.onrender.com"]
-
 [app_proxy]
 url = "https://bundlekit.onrender.com/apps/bundlekit"
 subpath = "bundlekit"
