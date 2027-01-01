@@ -90,13 +90,13 @@ function refresh(){
   const items=chosen(); const raw=items.reduce((s,i)=>s+i.price*i.quantity,0);
   let final=raw;
   if(type==="quantity"){const t=(c.tiers||[])[Number(document.querySelector('input[name=tier]:checked')?.value||0)]||{};
-    if(t.discountType==="fixed_price")final=Number(t.value||raw);
-    else if(t.discountType==="fixed_amount")final=Math.max(0,raw-Number(t.value||0));
-    else final=raw*(1-Number(t.value||c.percentage||0)/100);
+    if(t.discountType==="fixed_price")final=Number(t.percentage||raw);
+    else if(t.discountType==="fixed_amount")final=Math.max(0,raw-Number(t.percentage||0));
+    else final=raw*(1-Number(t.percentage||c.percentage||0)/100);
   }else if(type==="buy_x_get_y"){
     const gift=items.filter(i=>i.kind==="gift").reduce((s,i)=>s+i.price*i.quantity,0);
-    final=raw-gift*Number(c.giftDiscount??100)/100;
-  }else if(Number(c.percentage)>100)final=Number(c.percentage);else final=raw*(1-Number(c.percentage||0)/100);
+    final=c.giftDiscountType==="fixed_price"?raw-gift+Number(c.percentage||0)*Number(c.getQuantity||1):c.giftDiscountType==="fixed_amount"?raw-Math.min(gift,Number(c.percentage||0)*Number(c.getQuantity||1)):raw-gift*Number(c.percentage??100)/100;
+  }else if(c.discountType==="fixed_price"||Number(c.percentage)>100)final=Number(c.percentage);else if(c.discountType==="fixed_amount")final=Math.max(0,raw-Number(c.percentage||0));else final=raw*(1-Number(c.percentage||0)/100);
   document.getElementById("total").innerHTML='<span class="old">'+money(raw)+"</span> "+money(final);
   const ok=type!=="mix_match"||items.length===Number(c.minItems||2);
   document.getElementById("add").disabled=!ok||!items.length;
