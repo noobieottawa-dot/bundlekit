@@ -401,7 +401,7 @@ export async function action({ request }) {
             functionHandle: "bundle-discount",
             startsAt: new Date().toISOString(),
             discountClasses: ["PRODUCT"],
-            combinesWith: { orderDiscounts: true, productDiscounts: false, shippingDiscounts: true },
+            combinesWith: { orderDiscounts: true, productDiscounts: true, shippingDiscounts: true },
             metafields: [
               { namespace: "$app:bundle", key: "config", type: "json", value: JSON.stringify(config) },
             ],
