@@ -96,7 +96,7 @@ function refresh(){
   }else if(type==="buy_x_get_y"){
     const gift=items.filter(i=>i.kind==="gift").reduce((s,i)=>s+i.price*i.quantity,0);
     final=raw-gift*Number(c.giftDiscount??100)/100;
-  }else final=raw*(1-Number(c.percentage||0)/100);
+  }else if(Number(c.percentage)>100)final=Number(c.percentage);else final=raw*(1-Number(c.percentage||0)/100);
   document.getElementById("total").innerHTML='<span class="old">'+money(raw)+"</span> "+money(final);
   const ok=type!=="mix_match"||items.length===Number(c.minItems||2);
   document.getElementById("add").disabled=!ok||!items.length;
