@@ -63,7 +63,7 @@ async function syncProductConfigs(admin, extraIds = [], override = null) {
 }
 
 export const loader = async ({ request }) => {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   try {
     const data = await runGraphQL(
       admin,
@@ -183,7 +183,7 @@ export const loader = async ({ request }) => {
       const inactive = products.filter((pr) => pr.status && pr.status !== "ACTIVE");
      return { ...bundle, products, giftProducts, totalWeightLb, outOfStockTitles: outOfStock.map((pr) => pr.title), inactiveTitles: inactive.map((pr) => pr.title) };
     });
-    return { bundles };
+    return { bundles, shop: session.shop };
   } catch (error) {
     console.error("List bundles error:", error);
     return { bundles: [], loaderError: error.message };
@@ -549,7 +549,7 @@ tiers = Array.isArray(tiers) ? tiers.map((t) => ({ quantity: Number(t.quantity),
 };
 
 export default function Bundles() {
-  const { bundles, loaderError } = useLoaderData();
+  const { bundles, loaderError, shop } = useLoaderData();
   const fetcher = useFetcher();
   const [products, setProducts] = useState([]);
   const [editTitle, setEditTitle] = useState("");
@@ -769,7 +769,7 @@ const [blockRadius, setBlockRadius] = useState(10);
                 : "Stock: In stock"}
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button type="button" onClick={() => startEdit(b)} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer" }}>Edit</button><button type="button" onClick={() => { const shop=new URLSearchParams(window.location.search).get("shop"); const link="https://"+shop+"/apps/bundlekit?pack="+encodeURIComponent(b.title); navigator.clipboard.writeText(link); alert("Landing link copied: "+link); }} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer", marginLeft: 8 }}>Copy landing link</button>
+            <button type="button" onClick={() => startEdit(b)} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer" }}>Edit</button><button type="button" onClick={() => { const link="https://"+shop+"/apps/bundlekit?pack="+encodeURIComponent(b.title); navigator.clipboard.writeText(link); alert("Landing link copied: "+link); }} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer", marginLeft: 8 }}>Copy landing link</button>
             <fetcher.Form method="post">
               <input type="hidden" name="intent" value="delete" />
               <input type="hidden" name="discountId" value={b.id} />
