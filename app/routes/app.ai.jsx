@@ -384,7 +384,7 @@ export async function action({ request }) {
 
       const handles = products.map((p) => p.handle);
       const title = `Suggested - ${products.map((p) => p.title).join(" + ")}`;
-      const config = { productIds: ids, percentage, bundleType: "fixed", minItems: ids.length };
+      const config = { title, productIds: ids, percentage, bundleType: "fixed", minItems: ids.length };
 
       const createData = await gql(
         admin,

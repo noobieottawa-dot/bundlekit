@@ -198,7 +198,7 @@
     var getQuantity = {{ get_quantity }};
     var automaticGift = {{ automatic_gift }};
     var minItems = {{ bundle_min }};
-    var pct = {{ bundle_percentage }}; var discountType = '{{ discount_type }}';
+    var pct = {{ bundle_percentage }}; var discountType = '{{ discount_type }}'; var bundleTitle = {{ bundle_config.title | json }};
     var checks = box.querySelectorAll('.bundlekit-check');
     var giftChecks = box.querySelectorAll('.bundlekit-gift-check');
     var tierRadios = box.querySelectorAll('.bundlekit-tier');
@@ -385,12 +385,12 @@
       btn.disabled = true;
       btn.textContent = T.adding;
       var items = selected.map(function(c){
-        return { id: parseInt(c.getAttribute('data-variant-id'),10), quantity: isQuantity && selectedTier() ? parseInt(selectedTier().getAttribute('data-quantity'),10) || 1 : 1 };
+        return { id: parseInt(c.getAttribute('data-variant-id'),10), quantity: isQuantity && selectedTier() ? parseInt(selectedTier().getAttribute('data-quantity'),10) || 1 : 1, properties: { _bundlekit: bundleTitle } };
       });
       if(isBuyXGetY){
         giftChecks.forEach(function(c){
           if(c.checked){
-            items.push({ id: parseInt(c.getAttribute('data-variant-id'),10), quantity: 1, properties: { _bundlekit_role: 'gift' } });
+            items.push({ id: parseInt(c.getAttribute('data-variant-id'),10), quantity: 1, properties: { _bundlekit: bundleTitle, _bundlekit_role: 'gift' } });
           }
         });
       }

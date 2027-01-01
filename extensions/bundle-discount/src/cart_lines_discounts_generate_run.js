@@ -32,7 +32,7 @@ export function cartLinesDiscountsGenerateRun(input) {
   for (const line of input.cart.lines) {
     if (line.merchandise.__typename !== "ProductVariant") continue;
     const productId = line.merchandise.product.id;
-        if (productIds.includes(productId) || (bundleType === "buy_x_get_y" && giftProductIds.includes(productId))) {
+        if (config.title && line.attribute?.value!==config.title) continue; if (productIds.includes(productId) || (bundleType === "buy_x_get_y" && giftProductIds.includes(productId))) {
       lines.push({
         id: line.id,
         productId,

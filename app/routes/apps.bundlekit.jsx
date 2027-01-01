@@ -97,7 +97,7 @@ function refresh(){
   const ok=type!=="mix_match"||items.length===Number(c.minItems||2);
   document.getElementById("add").disabled=!ok||!items.length;
 }
-document.addEventListener("change",refresh); refresh();
+document.addEventListener("change",refresh); window.addEventListener("pageshow",refresh); refresh();
 document.getElementById("add").onclick=async()=>{
   const btn=document.getElementById("add"); btn.disabled=true;
   const items=chosen().map(i=>({id:i.id,quantity:i.quantity,properties:{_bundlekit:D.bundle.title}}));

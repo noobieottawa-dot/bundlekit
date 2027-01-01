@@ -3,6 +3,7 @@ query CartLinesDiscountsGenerateRunInput {
     lines {
       id
       quantity
+        attribute(key: "_bundlekit") { value }
       cost {
         amountPerQuantity {
           amount
