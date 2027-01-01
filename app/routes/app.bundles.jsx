@@ -769,7 +769,7 @@ const [blockRadius, setBlockRadius] = useState(10);
                 : "Stock: In stock"}
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button type="button" onClick={() => startEdit(b)} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer" }}>Edit</button>
+            <button type="button" onClick={() => startEdit(b)} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer" }}>Edit</button><button type="button" onClick={() => { const shop=new URLSearchParams(window.location.search).get("shop"); const link="https://"+shop+"/apps/bundlekit?pack="+encodeURIComponent(b.title); navigator.clipboard.writeText(link); alert("Landing link copied: "+link); }} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "7px 14px", fontWeight: 600, cursor: "pointer", marginLeft: 8 }}>Copy landing link</button>
             <fetcher.Form method="post">
               <input type="hidden" name="intent" value="delete" />
               <input type="hidden" name="discountId" value={b.id} />
