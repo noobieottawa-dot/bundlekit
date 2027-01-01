@@ -97,7 +97,7 @@ function refresh(){
     const gift=items.filter(i=>i.kind==="gift").reduce((s,i)=>s+i.price*i.quantity,0);
     final=c.giftDiscountType==="fixed_price"?raw-gift+Number(c.percentage||0)*Number(c.getQuantity||1):c.giftDiscountType==="fixed_amount"?raw-Math.min(gift,Number(c.percentage||0)*Number(c.getQuantity||1)):raw-gift*Number(c.percentage??100)/100;
   }else if(c.discountType==="fixed_price"||Number(c.percentage)>100)final=Number(c.percentage);else if(c.discountType==="fixed_amount")final=Math.max(0,raw-Number(c.percentage||0));else final=raw*(1-Number(c.percentage||0)/100);
-  document.getElementById("total").innerHTML='<span class="old">'+money(raw)+"</span> "+money(final);
+  document.getElementById("total").innerHTML=(type==="mix_match"&&items.length!==Number(c.minItems||2))?"Choose "+Number(c.minItems||2)+" products ("+items.length+"/"+Number(c.minItems||2)+")":'<span class="old">'+money(raw)+"</span> "+money(final);
   const ok=type!=="mix_match"||items.length===Number(c.minItems||2);
   document.getElementById("add").disabled=!ok||!items.length;
 }
