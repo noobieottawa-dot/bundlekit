@@ -81,7 +81,7 @@ function chosen(){
     const sel=el.querySelector(".variant"); if(!sel||!sel.value) return;
     let qty=1;
     if(type==="quantity") qty=Number((c.tiers||[])[Number(document.querySelector('input[name=tier]:checked')?.value||0)]?.quantity||1);
-    if(type==="buy_x_get_y") qty=el.dataset.kind==="gift"?Number(c.getQuantity||1):Number(c.buyQuantity||1);
+    if(type==="buy_x_get_y") qty=el.dataset.kind==="gift"?Number(c.getQuantity||1):((c.productIds||[]).length>1?1:Number(c.buyQuantity||1));
     items.push({id:Number(sel.value),quantity:qty,price:Number(sel.selectedOptions[0].dataset.price),kind:el.dataset.kind});
   });
   return items;
