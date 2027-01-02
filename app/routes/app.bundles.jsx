@@ -112,7 +112,7 @@ export const loader = async ({ request }) => {
         percentage: Number(config.percentage) || 0,
         discountType: ["percentage", "fixed_amount", "fixed_price"].includes(config.discountType) ? config.discountType : "percentage",
         productIds,
-       bundleType: config.bundleType === "mix_match" || config.bundleType === "quantity" || config.bundleType === "buy_x_get_y" ? config.bundleType : "fixed",
+       bundleType: config.bundleType === "mix_match" || config.bundleType === "quantity" || config.bundleType === "buy_x_get_y" || config.bundleType === "upsell" ? config.bundleType : "fixed",
         blockTitle: config.blockTitle || "",
                 blockColor: config.blockColor || "#7c3aed",
                 blockText: config.blockText || "",
@@ -222,7 +222,7 @@ export const action = async ({ request }) => {
         const config = parseConfig(mf?.value);
         const productIds = Array.isArray(config.productIds) ? config.productIds : [];
         if (!productIds.length) continue;
-        if (config.bundleType === "quantity" || config.bundleType === "buy_x_get_y" || (config.discountType && config.discountType !== "percentage")) continue;
+        if (config.bundleType === "quantity" || config.bundleType === "buy_x_get_y" || config.bundleType === "upsell" || (config.discountType && config.discountType !== "percentage")) continue;
         const newConfig = { ...config, percentage };
         const upd = await runGraphQL(admin, `#graphql
           mutation BulkUpdate($id: ID!, $automaticAppDiscount: DiscountAutomaticAppInput!) {
@@ -369,7 +369,7 @@ export const action = async ({ request }) => {
 
   const title = String(form.get("title") || "").trim();
   const percentage = Number(form.get("percentage"));
-  const rawBundleType = String(form.get("bundleType") || "fixed"); const bundleType = rawBundleType === "mix_match" || rawBundleType === "quantity" || rawBundleType === "buy_x_get_y" ? rawBundleType : "fixed";
+  const rawBundleType = String(form.get("bundleType") || "fixed"); const bundleType = rawBundleType === "mix_match" || rawBundleType === "quantity" || rawBundleType === "buy_x_get_y" || rawBundleType === "upsell" ? rawBundleType : "fixed";
   const blockTitle = String(form.get("blockTitle") || "").trim();
   const blockColor = String(form.get("blockColor") || "#7c3aed").trim();
   const blockText = String(form.get("blockText") || "").trim();
@@ -752,7 +752,7 @@ const [blockRadius, setBlockRadius] = useState(10);
           <p style={{ margin: "6px 0" }}>
            {b.bundleType === "buy_x_get_y" ? b.giftDiscountType === "fixed_amount" ? `Gift -$${b.percentage} off` : b.giftDiscountType === "fixed_price" ? `Gift at $${b.percentage}` : `${b.percentage}% off gift` : b.bundleType === "quantity" && b.tiers?.length ? b.tiers.map((t) => t.discountType === "fixed_amount" ? `Buy ${t.quantity} save $${t.percentage}` : t.discountType === "fixed_price" ? `Buy ${t.quantity} fixed price $${t.percentage}` : `Buy ${t.quantity} save ${t.percentage}%`).join(" · ") : b.discountType === "fixed_amount" ? `Save $${b.percentage}` : b.discountType === "fixed_price" ? `Fixed price $${b.percentage}` : b.percentage ? `${b.percentage}% off` : "Percentage unavailable"}
             {" — "}
-            {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : b.bundleType === "quantity" ? `Quantity tiers - ${b.productIds.length} product${b.productIds.length > 1 ? "s" : ""}` : b.bundleType === "buy_x_get_y" ? `Buy X Get Y - Buy ${b.buyQuantity}, get ${b.getQuantity} gift${b.getQuantity > 1 ? "s" : ""}${b.automaticGift ? ", automatic" : ""}` : `Fixed - ${b.productIds.length} products`}
+            {b.bundleType === "mix_match" ? `Mix & Match - Choose ${b.minItems} out of ${b.productIds.length}` : b.bundleType === "quantity" ? `Quantity tiers - ${b.productIds.length} product${b.productIds.length > 1 ? "s" : ""}` : b.bundleType === "buy_x_get_y" ? `Buy X Get Y - Buy ${b.buyQuantity}, get ${b.getQuantity} gift${b.getQuantity > 1 ? "s" : ""}${b.automaticGift ? ", automatic" : ""}` : b.bundleType === "upsell" ? `Upsell / Cross-sell - 1 trigger + ${b.productIds.length - 1} offered` : `Fixed - ${b.productIds.length} products`}
           </p>
           <p style={{ margin: "6px 0", fontSize: 13, color: (Number(b.totalWeightLb) || 0) === 0 ? "#666" : "#1a7f37" }}>
             {(Number(b.totalWeightLb) || 0) === 0
@@ -849,9 +849,10 @@ const [blockRadius, setBlockRadius] = useState(10);
             <option value="mix_match">Mix &amp; Match - customer chooses</option>
             <option value="quantity">Quantity tiers - buy more of the same product, save more</option>
             <option value="buy_x_get_y">Buy X Get Y - buy some, get a gift</option>
+            <option value="upsell">Upsell / Cross-sell - frequently bought together</option>
           </select>
         </label>
-        {(bundleType === "fixed" || bundleType === "mix_match") && (
+        {(bundleType === "fixed" || bundleType === "mix_match" || bundleType === "upsell") && (
   <label>
     Discount type
     <select name="discountType" value={discountType} onChange={(e) => setDiscountType(e.target.value)} style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }}>
@@ -926,7 +927,7 @@ const [blockRadius, setBlockRadius] = useState(10);
 )}
         {bundleType === "fixed" && <input type="hidden" name="minItems" value={products.length} />}
         <button type="button" onClick={pickProducts} style={{ background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd", borderRadius: 8, padding: "8px 14px", fontWeight: 600, cursor: "pointer" }}>
-        {bundleType === "quantity" ? "Choose 1 product" : bundleType === "buy_x_get_y" ? "Choose products to buy (1 to 30)" : "Choose products (2 to 30)"}
+        {bundleType === "quantity" ? "Choose 1 product" : bundleType === "buy_x_get_y" ? "Choose products to buy (1 to 30)" : bundleType === "upsell" ? "Choose trigger product first, then offered products (2 to 30)" : "Choose products (2 to 30)"}
         </button>
         <ul>
           {products.map((p) => (
@@ -958,11 +959,11 @@ const [blockRadius, setBlockRadius] = useState(10);
 <div style={{ border: "1px solid #e9e5ff", borderRadius: 12, padding: 12, marginBottom: 12, background: "#f8f7ff" }}>
   <p style={{ margin: "0 0 8px", fontWeight: 700, color: "#1e1b4b" }}>Checklist</p>
   <p style={{ margin: "4px 0", fontSize: 14 }}>{editTitle ? "✅" : "⬜"} Bundle name</p>
-    <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "quantity" ? products.length === 1 : bundleType === "buy_x_get_y" ? products.length >= 1 : products.length >= 2) ? "✅" : "⬜"} {bundleType === "quantity" ? "Exactly 1 product" : bundleType === "buy_x_get_y" ? "At least 1 product to buy" : "At least 2 products"} ({products.length})</p>
+    <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "quantity" ? products.length === 1 : bundleType === "buy_x_get_y" ? products.length >= 1 : products.length >= 2) ? "✅" : "⬜"} {bundleType === "quantity" ? "Exactly 1 product" : bundleType === "buy_x_get_y" ? "At least 1 product to buy" : bundleType === "upsell" ? "Trigger product + at least 1 offered product" : "At least 2 products"} ({products.length})</p>
     {bundleType === "buy_x_get_y" && <p style={{ margin: "4px 0", fontSize: 14 }}>{giftProducts.length >= 1 ? "✅" : "⬜"} At least 1 gift product ({giftProducts.length})</p>}
    <p style={{ margin: "4px 0", fontSize: 14 }}>{(bundleType === "buy_x_get_y" ? giftDiscountType === "fixed_price" ? Number(editPercentage) >= 0 : giftDiscountType === "fixed_amount" ? Number(editPercentage) > 0 : Number(editPercentage) >= 1 && Number(editPercentage) <= 100 : bundleType === "quantity" ? tiers.length > 0 && tiers.every((t) => Number(t.quantity) >= 2 && (t.discountType === "fixed_price" ? Number(t.percentage) >= 0 : t.discountType === "fixed_amount" ? Number(t.percentage) > 0 : Number(t.percentage) >= 1 && Number(t.percentage) <= 90)) : discountType === "fixed_price" ? Number(editPercentage) >= 0 : discountType === "fixed_amount" ? Number(editPercentage) > 0 : Number(editPercentage) >= 1 && Number(editPercentage) <= 90) ? "✅" : "⬜"} {bundleType === "buy_x_get_y" ? giftDiscountType === "fixed_amount" ? "Gift discount amount is set" : giftDiscountType === "fixed_price" ? "Gift price is set" : "Gift discount between 1 and 100%" : bundleType === "quantity" ? "Quantity tiers are set" : discountType === "fixed_amount" ? "Discount amount is set" : discountType === "fixed_price" ? "Bundle fixed price is set" : "Discount between 1 and 90%"}</p>
-    <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType ? "✅" : "⬜"} Bundle type: {bundleType === "mix_match" ? "Mix & Match" : bundleType === "quantity" ? "Quantity tiers" : bundleType === "buy_x_get_y" ? "Buy X Get Y" : "Fixed"}</p>
-   <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType === "mix_match" ? (Number(minItems) >= 2 && Number(minItems) <= products.length ? "✅" : "⬜") : bundleType === "buy_x_get_y" ? (Number(buyQuantity) >= 1 && Number(buyQuantity) <= products.length && Number(getQuantity) >= 1 && Number(getQuantity) <= giftProducts.length ? "✅" : "⬜") : "✅"} {bundleType === "mix_match" ? "Mix & Match: how many to choose is set" : bundleType === "quantity" ? "Quantity tiers: " + tiers.length + " tier(s) set" : bundleType === "buy_x_get_y" ? "Buy X Get Y: buy " + buyQuantity + " of " + products.length + ", get " + getQuantity + " of " + giftProducts.length + " gift" + (Number(getQuantity) > 1 ? "s" : "") : "Fixed: no choice needed"}</p>
+    <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType ? "✅" : "⬜"} Bundle type: {bundleType === "mix_match" ? "Mix & Match" : bundleType === "quantity" ? "Quantity tiers" : bundleType === "buy_x_get_y" ? "Buy X Get Y" : bundleType === "upsell" ? "Upsell / Cross-sell" : "Fixed"}</p>
+   <p style={{ margin: "4px 0", fontSize: 14 }}>{bundleType === "mix_match" ? (Number(minItems) >= 2 && Number(minItems) <= products.length ? "✅" : "⬜") : bundleType === "buy_x_get_y" ? (Number(buyQuantity) >= 1 && Number(buyQuantity) <= products.length && Number(getQuantity) >= 1 && Number(getQuantity) <= giftProducts.length ? "✅" : "⬜") : "✅"} {bundleType === "mix_match" ? "Mix & Match: how many to choose is set" : bundleType === "quantity" ? "Quantity tiers: " + tiers.length + " tier(s) set" : bundleType === "buy_x_get_y" ? "Buy X Get Y: buy " + buyQuantity + " of " + products.length + ", get " + getQuantity + " of " + giftProducts.length + " gift" + (Number(getQuantity) > 1 ? "s" : "") : bundleType === "upsell" ? "Upsell / Cross-sell: first product is trigger, others are offered" : "Fixed: no choice needed"}</p>
 </div>
            <button type="submit" disabled={busy || !editTitle?.trim() || (bundleType === "quantity" ? products.length !== 1 : bundleType === "buy_x_get_y" ? (products.length < 1 || giftProducts.length < 1 || Number(buyQuantity) < 1 || Number(buyQuantity) > products.length || Number(getQuantity) < 1 || Number(getQuantity) > giftProducts.length || (giftDiscountType === "fixed_price" ? Number(editPercentage) < 0 : giftDiscountType === "fixed_amount" ? !(Number(editPercentage) > 0) : Number(editPercentage) < 1 || Number(editPercentage) > 100)) : bundleType === "mix_match" ? (products.length < 2 || Number(minItems) < 2 || Number(minItems) > products.length) : products.length < 2)} style={{ background: "linear-gradient(135deg,#7c3aed,#2563eb)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: busy || !editTitle?.trim() || (bundleType === "quantity" ? products.length !== 1 : bundleType === "buy_x_get_y" ? (products.length < 1 || giftProducts.length < 1 || Number(buyQuantity) < 1 || Number(buyQuantity) > products.length || Number(getQuantity) < 1 || Number(getQuantity) > giftProducts.length || (giftDiscountType === "fixed_price" ? Number(editPercentage) < 0 : giftDiscountType === "fixed_amount" ? !(Number(editPercentage) > 0) : Number(editPercentage) < 1 || Number(editPercentage) > 100)) : bundleType === "mix_match" ? (products.length < 2 || Number(minItems) < 2 || Number(minItems) > products.length) : products.length < 2) ? "not-allowed" : "pointer", opacity: busy || !editTitle?.trim() || (bundleType === "quantity" ? products.length !== 1 : bundleType === "buy_x_get_y" ? (products.length < 1 || giftProducts.length < 1 || Number(buyQuantity) < 1 || Number(buyQuantity) > products.length || Number(getQuantity) < 1 || Number(getQuantity) > giftProducts.length || (giftDiscountType === "fixed_price" ? Number(editPercentage) < 0 : giftDiscountType === "fixed_amount" ? !(Number(editPercentage) > 0) : Number(editPercentage) < 1 || Number(editPercentage) > 100)) : bundleType === "mix_match" ? (products.length < 2 || Number(minItems) < 2 || Number(minItems) > products.length) : products.length < 2) ? 0.5 : 1, marginTop: 8 }}>
           {busy ? "Saving..." : editDiscountId ? "Save changes" : "Create bundle"}
