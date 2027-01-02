@@ -32,7 +32,7 @@
 {% assign bundle_configs = product.metafields.bundlekit.configs.value %}
 {% for bundle_config in bundle_configs %}
 {% assign bundle_index = forloop.index %}
-{% if bundle_config and bundle_config.handles.size > 0 %}
+{% if bundle_config and bundle_config.handles.size > 0 and (bundle_config.bundleType != 'upsell' or product.handle == bundle_config.handles[0]) %}
   {% assign bundle_percentage = bundle_config.percentage | default: 0 %}
   {% assign discount_type = bundle_config.discountType | default: 'percentage' %}
   {% assign bundle_type = bundle_config.bundleType | default: 'fixed' %}
@@ -77,6 +77,10 @@
       {% if automatic_gift %}{% assign bx_text = T_bxAuto %}{% else %}{% assign bx_text = T_bxChoose %}{% endif %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ bx_title | replace: ph_buy, buy_quantity | replace: ph_get, get_quantity }} - {% if gift_discount_type == 'fixed_amount' %}{{ T_save | replace: ph_value, amt }}{% elsif gift_discount_type == 'fixed_price' %}{{ T_giftAt | replace: ph_amount, amt }}{% else %}{{ T_save | replace: ph_value, pc }}{% endif %}{% endif %}</h3>
       <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}{{ bx_text | replace: ph_buy, buy_quantity | replace: ph_get, get_quantity }}{% endif %}</p>
+  {% elsif bundle_type == 'upsell' %}
+  {% if discount_type == 'fixed_amount' %}{% assign head = T_save | replace: ph_value, amt %}{% elsif discount_type == 'fixed_price' %}{% assign head = T_fixed | replace: ph_amount, amt %}{% else %}{% assign head = T_save | replace: ph_value, pc %}{% endif %}
+  <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}Frequently bought together - {{ head }}{% endif %}</h3>
+  <p style="margin:0 0 12px;color:#555;font-size:14px;">{% if block_text != '' %}{{ block_text }}{% else %}Add these products with your order and save.{% endif %}</p>
     {% else %}
       {% if discount_type == 'fixed_amount' %}{% assign head = T_save | replace: ph_value, amt %}{% assign offer = T_andSave | replace: ph_value, amt %}{% elsif discount_type == 'fixed_price' %}{% assign head = T_fixed | replace: ph_amount, amt %}{% assign offer = T_toPrice | replace: ph_amount, amt %}{% else %}{% assign head = T_save | replace: ph_value, pc %}{% assign offer = T_andSave | replace: ph_value, pc %}{% endif %}
       <h3 style="margin:0 0 8px;">{% if block_title != '' %}{{ block_title }}{% else %}{{ T_bundle }} - {{ head }}{% endif %}</h3>
@@ -109,15 +113,15 @@
       {% endif %}
       {% for handle in bundle_config.handles %}
         {% assign v = all_products[handle] %}
-        {% if v and v.available %}
+           {% if v and v.available and (bundle_type != 'upsell' or forloop.index > 1) %}
           {% assign v_variant = v.selected_or_first_available_variant %}
           <label style="display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;">
-            <input type="checkbox" {% if bundle_type != 'mix_match' and bundle_type != 'buy_x_get_y' %}style="display:none;"{% endif %}
+            {% if bundle_type != 'mix_match' and bundle_type != 'buy_x_get_y' and bundle_type != 'upsell' %}style="display:none;"{% endif %}
               class="bundlekit-check"
               data-price="{{ v_variant.price }}"
               data-variant-id="{{ v_variant.id }}"
               data-handle="{{ v.handle }}"
-              {% if bundle_type == 'fixed' %}checked{% endif %}{% if bundle_type == 'fixed' or bundle_type == 'quantity' %}disabled{% endif %}
+              {% if bundle_type == 'fixed' or bundle_type == 'upsell' %}checked{% endif %}{% if bundle_type == 'fixed' or bundle_type == 'quantity' %}disabled{% endif %}
             >
             {% if v.featured_image %}
               <img src="{{ v.featured_image | image_url: width: 60 }}" alt="{{ v.title | escape }}" width="48" height="48" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">
@@ -194,6 +198,7 @@
     var isMix = '{{ bundle_type }}' === 'mix_match';
     var isQuantity = '{{ bundle_type }}' === 'quantity';
     var isBuyXGetY = '{{ bundle_type }}' === 'buy_x_get_y';
+      var isUpsell = '{{ bundle_type }}' === 'upsell';
     var buyQuantity = {{ buy_quantity }};
     var getQuantity = {{ get_quantity }};
     var automaticGift = {{ automatic_gift }};
@@ -256,7 +261,7 @@
         return;
       }
       var selected = [];
-      if(!isMix && !isBuyXGetY){ checks.forEach(function(c){ c.checked = true; c.disabled = true; }); }
+      if(!isMix && !isBuyXGetY && !isUpsell){ checks.forEach(function(c){ c.checked = true; c.disabled = true; }); }
       checks.forEach(function(c){ if(c.checked) selected.push(c); });
       if(isBuyXGetY && automaticGift){
         giftChecks.forEach(function(c, i){
@@ -269,7 +274,7 @@
       var discounted = 0;
       selected.forEach(function(c){ var p = parseInt(c.getAttribute('data-price'),10) || 0; discounted += discountType === 'fixed_amount' || discountType === 'fixed_price' ? 0 : p - Math.floor(p * pct / 100); });
       if(discountType === 'fixed_amount' && !isBuyXGetY) discounted = Math.max(0, sum - Math.round(pct * 100));
-      else if(discountType === 'fixed_price' && !isBuyXGetY) discounted = Math.round(pct * 100);
+      else if(discountType === 'fixed_price' && !isBuyXGetY) discounted = Math.round(pct * 100) * (isUpsell ? selected.length : 1);
       var selectedGifts = [];
       if(isBuyXGetY){
         discounted = sum;
@@ -293,7 +298,7 @@
         var haveBar = 0;
         if(isMix){ needBar = minItems; haveBar = selected.length; }
         else if(isBuyXGetY){ needBar = buyQuantity + getQuantity; haveBar = selected.length + selectedGifts.length; }
-        else { needBar = checks.length || 1; haveBar = selected.length; }
+        else if(isUpsell){ needBar = 1; haveBar = selected.length; }
         var pctBar = Math.min(100, Math.round(haveBar / needBar * 100));
         progressFill.style.width = pctBar + '%';
         progressText.textContent = haveBar >= needBar ? '✅ ' + T.unlocked : tr('more', { count: needBar - haveBar });
@@ -385,7 +390,7 @@
       btn.disabled = true;
       btn.textContent = T.adding;
       var items = selected.map(function(c){
-        return { id: parseInt(c.getAttribute('data-variant-id'),10), quantity: isQuantity && selectedTier() ? parseInt(selectedTier().getAttribute('data-quantity'),10) || 1 : 1, properties: { _bundlekit: bundleTitle } };
+        return { id: parseInt(c.getAttribute('data-variant-id'),10), quantity: isQuantity && selectedTier() ? parseInt(selectedTier().getAttribute('data-quantity'),10) || 1 : 1, properties: isUpsell ? { _bundlekit: bundleTitle, _bundlekit_role: 'upsell' } : { _bundlekit: bundleTitle } };
       });
       if(isBuyXGetY){
         giftChecks.forEach(function(c){
