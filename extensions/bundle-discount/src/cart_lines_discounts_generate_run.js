@@ -15,7 +15,7 @@ export function cartLinesDiscountsGenerateRun(input) {
     return NO_DISCOUNT;
   }
   const { productIds, percentage } = config;
- const bundleType = ["mix_match", "quantity", "buy_x_get_y"].includes(config.bundleType) ? config.bundleType : "fixed";
+ const bundleType = ["mix_match", "quantity", "buy_x_get_y", "upsell"].includes(config.bundleType) ? config.bundleType : "fixed";
     const giftProductIds = Array.isArray(config.giftProductIds) ? config.giftProductIds : [];
   const buyQuantity = Number(config.buyQuantity) || 0;
   const getQuantity = Number(config.getQuantity) || 0;
@@ -38,6 +38,7 @@ export function cartLinesDiscountsGenerateRun(input) {
         productId,
         quantity: line.quantity,
         price: Number(line.cost?.amountPerQuantity?.amount ?? 0),
+        role: line.roleAttribute?.value,
       });
     }
   }
@@ -88,11 +89,13 @@ let giftTargetPrices = [];
       giftTargetPrices.push(l.price);
       giftLeft -= q;
     }
-  } else {
-    targets = fixedTargets(lines, productIds);
+  } else if (bundleType === "upsell") {
+  targets = lines.filter((l) => l.role === "upsell").map((l) => ({ cartLine: { id: l.id, quantity: l.quantity } }));
+} else {
+  targets = fixedTargets(lines, productIds);
   }
   if (!targets.length) return NO_DISCOUNT;
-  const packCount = bundleType === "mix_match" ? Math.max(1, Math.floor(targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) / Math.max(1, Number(config.minItems) || 1))) : bundleType === "quantity" ? Math.max(1, Math.floor(targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) / Math.max(1, appliedTierQuantity))) : Math.max(1, Math.min(...targets.map((t) => t.cartLine.quantity)));
+  const packCount = bundleType === "upsell" ? (appliedDiscountType === "fixed_price" ? targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) : 1) : bundleType === "mix_match" ? Math.max(1, Math.floor(targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) / Math.max(1, Number(config.minItems) || 1))) : bundleType === "quantity" ? Math.max(1, Math.floor(targets.reduce((sum, t) => sum + t.cartLine.quantity, 0) / Math.max(1, appliedTierQuantity))) : Math.max(1, Math.min(...targets.map((t) => t.cartLine.quantity)));
   if (bundleType === "quantity" && appliedDiscountType === "fixed_price") { let left = packCount * appliedTierQuantity; targets = targets.map((t) => { const q = Math.min(t.cartLine.quantity, left); left -= q; return { cartLine: { id: t.cartLine.id, quantity: q } }; }).filter((t) => t.cartLine.quantity > 0); } const targetSubtotal = targets.reduce((sum, t) => { const l = lines.find((x) => x.id === t.cartLine.id); return sum + (l ? l.price * t.cartLine.quantity : 0); }, 0);
   const discountCandidates =
   bundleType === "buy_x_get_y" && giftDiscountType === "fixed_amount"
