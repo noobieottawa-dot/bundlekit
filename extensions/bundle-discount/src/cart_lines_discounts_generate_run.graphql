@@ -4,6 +4,7 @@ query CartLinesDiscountsGenerateRunInput {
       id
       quantity
         attribute(key: "_bundlekit") { value }
+        roleAttribute: attribute(key: "_bundlekit_role") { value }
       cost {
         amountPerQuantity {
           amount
